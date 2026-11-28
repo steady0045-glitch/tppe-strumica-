@@ -56,6 +56,9 @@ input[type=date],input[type=text],input[type=tel],input[type=password],textarea{
 .fleet-empty{color:#94a3b8;text-align:center;padding:14px;border:1px dashed #475569;border-radius:10px}
 .ns-tag{display:inline-block;margin:0 4px 0 2px;padding:.05rem .4rem;border-radius:99px;border:1px solid currentColor;font-size:.68rem;font-weight:800;letter-spacing:.02em;opacity:.9;vertical-align:middle}
 .ns-line{margin-top:6px}
+.absent-line{margin-top:12px;display:flex;flex-wrap:wrap;gap:6px}
+.absent-name{display:inline-block;padding:.12rem .55rem;border-radius:8px;background:#bbf7d0;color:#14532d !important;font-weight:700}
+.absent-name *{color:#14532d !important}
 .shift-count{display:inline-block;margin-left:8px;vertical-align:middle;background:rgba(15,23,42,.75);border:1px solid #334155;border-radius:99px;padding:.12rem .55rem;font-size:.75rem;font-weight:800;color:#e2e8f0}
 .report-box{white-space:pre-wrap;background:#0f172a;border:1px solid #334155;border-radius:10px;padding:12px;font-size:.88rem;line-height:1.45;color:#e2e8f0;max-height:420px;overflow:auto}
 .report-actions{display:flex;flex-wrap:wrap;gap:8px;margin-top:10px}
@@ -829,11 +832,15 @@ function nsNames(n){
 }
 function names(n){
   // Трепка = на терен; бело = повикан од приправност.
+  // Отсутните остануваат видливи под присутните, со светло зелена позадина (не се бројат).
   const absent=new Set(absences[n]||[]);
-  const main=mainTeam(n).filter(name=>!absent.has(name)).map(nameSpan).join(" • ");
+  const team=mainTeam(n);
+  const main=team.filter(name=>!absent.has(name)).map(nameSpan).join(" • ");
+  const gone=team.filter(name=>absent.has(name));
+  const goneHtml=gone.length?`<div class="absent-line">${gone.map(name=>`<span class="absent-name">${nameSpan(name)}</span>`).join("")}</div>`:"";
   const ns=nsNames(n);
-  if(!main && !ns) return '<span style="color:#94a3b8">Нема присутни членови</span>';
-  return (main||'<span style="color:#94a3b8">Нема присутни членови во Струмица</span>')+ns;
+  if(!main && !ns && !gone.length) return '<span style="color:#94a3b8">Нема присутни членови</span>';
+  return (main||'<span style="color:#94a3b8">Нема присутни членови во Струмица</span>')+ns+goneHtml;
 }
 // Двоен клик/допир → на терен (трепка). Задржување → повикан (бела). Единечен допир со тел. → повик.
 function fieldNameTap(event,name,tel){
