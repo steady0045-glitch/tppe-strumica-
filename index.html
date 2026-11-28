@@ -54,6 +54,8 @@ input[type=date],input[type=text],input[type=tel],input[type=password],textarea{
 .fleet-vehicle .vehicle-state{display:block;color:#94a3b8;font-size:.75rem;margin-top:3px}
 .fleet-vehicle.on-field{border:2px solid #ef4444;animation:field-blink 1s ease-in-out infinite;background:#7f1d1d}
 .fleet-empty{color:#94a3b8;text-align:center;padding:14px;border:1px dashed #475569;border-radius:10px}
+.ns-tag{display:inline-block;margin:0 4px 0 2px;padding:.05rem .4rem;border-radius:99px;border:1px solid currentColor;font-size:.68rem;font-weight:800;letter-spacing:.02em;opacity:.9;vertical-align:middle}
+.ns-line{margin-top:6px}
 .shift-count{display:inline-block;margin-left:8px;vertical-align:middle;background:rgba(15,23,42,.75);border:1px solid #334155;border-radius:99px;padding:.12rem .55rem;font-size:.75rem;font-weight:800;color:#e2e8f0}
 .report-box{white-space:pre-wrap;background:#0f172a;border:1px solid #334155;border-radius:10px;padding:12px;font-size:.88rem;line-height:1.45;color:#e2e8f0;max-height:420px;overflow:auto}
 .report-actions{display:flex;flex-wrap:wrap;gap:8px;margin-top:10px}
@@ -765,6 +767,7 @@ const DEFAULT_TEAMS = {
 const DEFAULT_SERVICE = {"Дежурен центар":"","Директор":"","Полиција 192":"192","Итна помош 194":"194","Противпожарна 193":"193"};
 let teams = JSON.parse(JSON.stringify(DEFAULT_TEAMS));
 let absences = {1:[],2:[],3:[],4:[]};
+let novoSelo = {1:[],2:[],3:[],4:[]}; // дежурни од испостава Ново Село – иста боја како смената, но не се бројат во Струмица
 let fieldStatuses = {};
 let calledStatuses = {};
 let fieldTapTimers = {};
@@ -789,20 +792,48 @@ function getSlot(date,hour){
   const free=[1,2,3,4].find(x=>x!==duty&&x!==standby&&x!==next);
   return {duty,standby,next,free};
 }
+function normName(v){return String(v||"").toLowerCase().replace(/[\s.]+/g," ").trim();}
+// Толерантно барање на телефон: точно име, па без разлика на големи/мали букви,
+// па единствено совпаѓање по презиме (прв збор) во именикот.
+function getPhone(name){
+  if(!name) return "";
+  if(phones[name]) return phones[name];
+  const nn=normName(name), keys=Object.keys(phones||{});
+  let k=keys.find(x=>normName(x)===nn);
+  if(!k){
+    const first=nn.split(" ")[0];
+    const m=keys.filter(x=>{const kn=normName(x);return kn.startsWith(nn+" ")||nn.startsWith(kn+" ")||(first.length>3&&kn.split(" ")[0]===first&&kn.split(" ").length>=1&&nn.split(" ").length===1);});
+    if(m.length===1) k=m[0];
+  }
+  return k?phones[k]:"";
+}
+// Имиња што се внесени во Ново Село не се бројат/прикажуваат како редовни во Струмица.
+function nsSet(n){return new Set(nsList(n).map(normName));}
+function mainTeam(n){const ns=nsSet(n);return (teams[n]||[]).filter(x=>!ns.has(normName(x)));}
+function nameSpan(name){
+  const tel=getPhone(name);
+  const safe=JSON.stringify(name).replace(/</g,'\\u003c');
+  const onField=!!fieldStatuses[name];
+  const isCalled=!!calledStatuses[name];
+  let cls='field-status-name';
+  if(onField) cls+=' on-field';
+  else if(isCalled) cls+=' called';
+  const label=tel?`<a href="tel:${tel.replace(/\s+/g,'')}" onclick='return fieldNameTap(event,${safe},${JSON.stringify(tel).replace(/</g,'\\u003c')})' style="color:inherit;text-decoration:underline">${escapeHTML(name)}</a>`:`${escapeHTML(name)}`;
+  return `<span class="${cls}" onclick='fieldNameTap(event,${safe},${tel?JSON.stringify(tel).replace(/</g,'\\u003c'):"null"})' onpointerdown='fieldNameHoldStart(event,${safe})' onpointerup='fieldNameHoldEnd(event,${safe})' onpointerleave='fieldNameHoldEnd(event,${safe})' onpointercancel='fieldNameHoldEnd(event,${safe})'>${label}</span>`;
+}
+function nsList(n){return (novoSelo&&novoSelo[n])||[];}
+function nsNames(n){
+  const list=nsList(n);
+  if(!list.length) return "";
+  return `<div class="ns-line"><span class="ns-tag" title="Испостава Ново Село – не се вбројува во присутните во Струмица">Ново Село</span>${list.map(nameSpan).join(" • ")}</div>`;
+}
 function names(n){
   // Трепка = на терен; бело = повикан од приправност.
   const absent=new Set(absences[n]||[]);
-  return (teams[n]||[]).filter(name=>!absent.has(name)).map(name=>{
-    const tel=phones[name];
-    const safe=JSON.stringify(name).replace(/</g,'\\u003c');
-    const onField=!!fieldStatuses[name];
-    const isCalled=!!calledStatuses[name];
-    let cls='field-status-name';
-    if(onField) cls+=' on-field';
-    else if(isCalled) cls+=' called';
-    const label=tel?`<a href="tel:${tel.replace(/\s+/g,'')}" onclick='return fieldNameTap(event,${safe},${JSON.stringify(tel).replace(/</g,'\\u003c')})' style="color:inherit;text-decoration:underline">${escapeHTML(name)}</a>`:`${escapeHTML(name)}`;
-    return `<span class="${cls}" onclick='fieldNameTap(event,${safe},${tel?JSON.stringify(tel).replace(/</g,'\\u003c'):"null"})' onpointerdown='fieldNameHoldStart(event,${safe})' onpointerup='fieldNameHoldEnd(event,${safe})' onpointerleave='fieldNameHoldEnd(event,${safe})' onpointercancel='fieldNameHoldEnd(event,${safe})'>${label}</span>`;
-  }).join(" • ") || '<span style="color:#94a3b8">Нема присутни членови</span>';
+  const main=mainTeam(n).filter(name=>!absent.has(name)).map(nameSpan).join(" • ");
+  const ns=nsNames(n);
+  if(!main && !ns) return '<span style="color:#94a3b8">Нема присутни членови</span>';
+  return (main||'<span style="color:#94a3b8">Нема присутни членови во Струмица</span>')+ns;
 }
 // Двоен клик/допир → на терен (трепка). Задржување → повикан (бела). Единечен допир со тел. → повик.
 function fieldNameTap(event,name,tel){
@@ -952,9 +983,9 @@ function updateCurrentDuty(){
     (hour>=19?(24-hour+7):(7-hour))+"ч до смена на дневна";
 
   function shiftCountLabel(n){
-    const total=(teams[n]||[]).length;
+    const total=mainTeam(n).length;
     const gone=new Set(absences[n]||[]);
-    const present=(teams[n]||[]).filter(x=>!gone.has(x)).length;
+    const present=mainTeam(n).filter(x=>!gone.has(x)).length;
     return `<span class="shift-count" title="Присутни / вкупно">${present}/${total}</span>`;
   }
   document.getElementById("currentContent").innerHTML=
@@ -1043,15 +1074,15 @@ function showToast(msg, isErr){
 
 function escapeHTML(v){return String(v).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));}
 function personChip(name,n,isAbsent){
-  const tel=phones[name];
+  const tel=getPhone(name);
   const label=tel?`<a href="tel:${escapeHTML(tel.replace(/\s+/g,''))}" style="color:inherit;text-decoration:underline" onclick="event.stopPropagation()">${escapeHTML(name)}</a>`:escapeHTML(name);
   const safe=JSON.stringify(name).replace(/</g,'\\u003c');
   return `<span class="person-chip ${isAbsent?'absent-chip':''}" draggable="true" data-person="${escapeHTML(name)}" data-team="${n}" ondragstart="absenceDragStart(event)">${label}<button type="button" onclick='moveAbsence(${safe},${n},${!isAbsent})'>${isAbsent?'Врати':'Отсутен'}</button></span>`;
 }
 function teamAbsenceCard(n){
-  const members=teams[n]||[], gone=absences[n]||[];
+  const members=mainTeam(n), gone=(absences[n]||[]).filter(x=>!nsSet(n).has(normName(x)));
   const present=members.filter(x=>!gone.includes(x));
-  return `<div class="shift team-${n}"><h3>${shield(n)} Смена ${n}</h3><div class="names">${present.map(x=>personChip(x,n,false)).join(" ")||'<span class="absence-empty">Нема присутни членови во листата.</span>'}</div><div class="absence-area"><div class="absence-title">⛔ Отсутни (${gone.length})</div><div class="absence-drop" data-drop-team="${n}" ondragover="absenceDragOver(event)" ondragleave="absenceDragLeave(event)" ondrop="absenceDrop(event,${n})">${gone.map(x=>personChip(x,n,true)).join(" ")||'<span class="absence-empty">Повлечи име тука за да го означиш како отсутен.</span>'}</div><div class="absence-hint">Повлечи име во ова поле или користи го копчето „Отсутен“. Промените се споделуваат со сите.</div></div></div>`;
+  return `<div class="shift team-${n}"><h3>${shield(n)} Смена ${n}</h3><div class="names">${present.map(x=>personChip(x,n,false)).join(" ")||'<span class="absence-empty">Нема присутни членови во листата.</span>'}</div>${nsNames(n)}<div class="absence-area"><div class="absence-title">⛔ Отсутни (${gone.length})</div><div class="absence-drop" data-drop-team="${n}" ondragover="absenceDragOver(event)" ondragleave="absenceDragLeave(event)" ondrop="absenceDrop(event,${n})">${gone.map(x=>personChip(x,n,true)).join(" ")||'<span class="absence-empty">Повлечи име тука за да го означиш како отсутен.</span>'}</div><div class="absence-hint">Повлечи име во ова поле или користи го копчето „Отсутен“. Промените се споделуваат со сите.</div></div></div>`;
 }
 function absenceDragStart(e){const el=e.currentTarget;e.dataTransfer.setData("text/plain",JSON.stringify({name:el.dataset.person,team:Number(el.dataset.team)}));e.dataTransfer.effectAllowed="move";}
 function absenceDragOver(e){e.preventDefault();e.currentTarget.classList.add("drag-over");}
@@ -1068,7 +1099,7 @@ function moveAbsence(name,fromTeam,markAbsent,toTeam){
   db.collection("dailyActivityEvents").add({date:localISODate(),kind:"absence",name,active:!!markAbsent,team:source,ts:Date.now()}).catch(err=>console.warn("Daily absence history:",err));
   render(window.IS_ADMIN);
   updateCurrentDuty();
-  try{localStorage.setItem("tppeCache",JSON.stringify({teams,absences,phones,servicePhones,notices,gallery,vehicles,alarm}))}catch(e){}
+  try{localStorage.setItem("tppeCache",JSON.stringify({teams,novoSelo,absences,phones,servicePhones,notices,gallery,vehicles,alarm}))}catch(e){}
   saveAbsencesToCloud();
 }
 let absenceSaveQueue=Promise.resolve();
@@ -1121,6 +1152,7 @@ function applyData(data){
   if(!data) return;
   checkIncomingAlerts(data);
   if(data.teams) teams=data.teams;
+  if(data.novoSelo) novoSelo={1:[],2:[],3:[],4:[],...data.novoSelo};
   if(data.absences) absences={1:[],2:[],3:[],4:[],...data.absences};
   if(data.phones) phones=data.phones;
   if(data.servicePhones) servicePhones=data.servicePhones;
@@ -1129,7 +1161,7 @@ function applyData(data){
   if(Array.isArray(data.vehicles)) vehicles=data.vehicles;
   if(data.alarm) alarm=data.alarm; else alarm={active:false,location:"",details:""};
   if(data.adminPin){ setAdminPin(data.adminPin); }
-  try{localStorage.setItem("tppeCache",JSON.stringify({teams,absences,phones,servicePhones,notices,gallery,vehicles,alarm}))}catch(e){}
+  try{localStorage.setItem("tppeCache",JSON.stringify({teams,novoSelo,absences,phones,servicePhones,notices,gallery,vehicles,alarm}))}catch(e){}
   render(window.IS_ADMIN);
   updateCurrentDuty();
 }
@@ -1167,7 +1199,7 @@ function requirePin(){
   if(!unlocked){document.getElementById("pinGate").style.display="flex";setTimeout(()=>{const pi=document.getElementById("pinInput");if(pi)pi.focus();},50);return false;}
   return true;
 }
-function payload(){return {teams,absences,phones,servicePhones,notices,gallery,vehicles,alarm,adminPin:getAdminPin(),updatedAt:Date.now()};}
+function payload(){return {teams,novoSelo,absences,phones,servicePhones,notices,gallery,vehicles,alarm,adminPin:getAdminPin(),updatedAt:Date.now()};}
 function saveToCloud(skipPin=false){
   if(!skipPin && !requirePin()) return;
   document.getElementById("syncStatus").textContent="Се зачувува...";
@@ -1240,7 +1272,7 @@ function toggleEditor(){
 }
 function buildEditor(){
   document.getElementById("editFields").innerHTML=[1,2,3,4].map(n=>
-    `<label>Смена ${n}</label><textarea id="team${n}">${(teams[n]||[]).join("\n")}</textarea>`
+    `<label>Смена ${n} – Струмица</label><textarea id="team${n}">${(teams[n]||[]).join("\n")}</textarea><label class="note">Смена ${n} – Ново Село <span style="opacity:.75">(иста боја, не се брои во присутни)</span></label><textarea id="ns${n}" rows="2" placeholder="Едно име во секој ред (по избор: Име | 070123456)">${nsList(n).join("\n")}</textarea>`
   ).join("");
   const ve=document.getElementById("vehicleEdit");if(ve)ve.value=(vehicles||[]).join("\n");
   const pc=document.getElementById("phoneEditFields");pc.innerHTML="";
@@ -1264,8 +1296,12 @@ function collectEditorData(){
   const updated={};
   for(let n=1;n<=4;n++){const el=document.getElementById("team"+n);if(el) updated[n]=el.value.split(/\n|,/).map(x=>x.trim()).filter(Boolean);}
   if(Object.keys(updated).length) teams=updated;
+  const nsData={1:[],2:[],3:[],4:[]};let nsFound=false;const nsPhonesNew={};
+  for(let n=1;n<=4;n++){const el=document.getElementById("ns"+n);if(el){nsFound=true;nsData[n]=el.value.split(/\n/).map(x=>{const parts=x.split(/[|;]/);const nm=parts[0].trim();const tl=(parts[1]||"").trim();if(nm&&tl)nsPhonesNew[nm]=tl;return nm;}).filter(Boolean);}else nsData[n]=nsList(n);}
+  if(nsFound) novoSelo=nsData;
   const vehicleInput=document.getElementById("vehicleEdit");if(vehicleInput)vehicles=vehicleInput.value.split(/\n|,/).map(x=>x.trim()).filter(Boolean);
   const np={};document.querySelectorAll("#phoneEditFields .phone-edit-row").forEach(row=>{const i=row.querySelectorAll("input");if(i[0].value.trim()) np[i[0].value.trim()]=i[1].value.trim();});
+  Object.keys(nsPhonesNew).forEach(k=>{if(!np[k])np[k]=nsPhonesNew[k];});
   phones=np;
   const ns={};document.querySelectorAll("#serviceEditFields .phone-edit-row").forEach(row=>{const i=row.querySelectorAll("input");if(i[0].value.trim()) ns[i[0].value.trim()]=i[1].value.trim();});
   servicePhones=ns;
