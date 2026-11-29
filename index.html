@@ -56,6 +56,9 @@ input[type=date],input[type=text],input[type=tel],input[type=password],textarea{
 .fleet-empty{color:#94a3b8;text-align:center;padding:14px;border:1px dashed #475569;border-radius:10px}
 .ns-tag{display:inline-block;margin:0 4px 0 2px;padding:.05rem .4rem;border-radius:99px;border:1px solid currentColor;font-size:.68rem;font-weight:800;letter-spacing:.02em;opacity:.9;vertical-align:middle}
 .ns-line{margin-top:6px}
+.duty-card h3{font-size:1.12rem}
+.duty-names{font-size:1.12rem;line-height:1.55;font-weight:700}
+.duty-names .absent-name{font-size:1.05rem}
 .absent-line{margin-top:12px;display:flex;flex-wrap:wrap;gap:6px}
 .absent-name{display:inline-block;padding:.12rem .55rem;border-radius:8px;background:#bbf7d0;color:#14532d !important;font-weight:700}
 .absent-name *{color:#14532d !important}
@@ -580,7 +583,7 @@ header .emblem-face.back .year-193{
     <div class="daily-report-form">
       <label for="dailyReportDate"><b>Датум на извештај</b></label>
       <input type="date" id="dailyReportDate" onchange="changeDailyReportDate()">
-      <p class="note">Интервенциите и сите промени се евидентираат автоматски од алармот, статусите на пожарникарите и возилата.</p>
+      <p class="note">Се евидентира само за време на активна интервенција: место, почеток и крај, возила, пожарникари на терен и повикани. Отсутните се евидентираат за денот.</p>
     <div class="daily-interventions-wrap">
       <h3>Интервенции за денот: <span id="dailyInterventionCount">0</span></h3>
       <div id="dailyInterventionsList" class="report-box">Се вчитува евиденцијата...</div>
@@ -918,7 +921,7 @@ function saveFieldStatusTransaction(name,kind,active){
     return updatedAt;
   }).then(ts=>{
     if(ts&&ts>fieldStatusesLocalTs) fieldStatusesLocalTs=ts;
-    db.collection("dailyActivityEvents").add({date:(alarm&&alarm.active?localISODate(new Date(alarm.startedAt||Date.now())):localISODate()),kind:kind,name,active:!!active,interventionId:(alarm&&alarm.active?alarm.interventionId:null),ts:Date.now()}).catch(err=>console.warn("Daily field history:",err));
+    if(alarm&&alarm.active&&alarm.interventionId) db.collection("dailyActivityEvents").add({date:localISODate(new Date(alarm.startedAt||Date.now())),kind:kind,name,active:!!active,interventionId:alarm.interventionId,ts:Date.now()}).catch(err=>console.warn("Daily field history:",err));
   }).catch(err=>{
     if(typeof showToast==='function') showToast('Неуспешна синхронизација на статусите. Проверете интернет.',true);
     console.warn('Field status write:',err);
@@ -938,7 +941,7 @@ function updateAlarmUI(){
     if(detailsText) detailsText.textContent=(alarm.details||"").trim()||"Не е наведен опис";
     banner.classList.add("show");
     header.classList.add("alarm-on");
-    if(map){const query=encodeURIComponent((alarm.location||"")+", Strumica, North Macedonia");const src="https://maps.google.com/maps?q="+query+"&output=embed";if(map.dataset.query!==query){map.src=src;map.dataset.query=query;}if(mapLink)mapLink.href="https://www.google.com/maps/search/?api=1&query="+query;}
+    if(map){const query=encodeURIComponent((alarm.location||"")+", Strumica, North Macedonia");const src="https://maps.google.com/maps?q="+query+"&t=h&output=embed";if(map.dataset.query!==query){map.src=src;map.dataset.query=query;}if(mapLink)mapLink.href="https://www.google.com/maps/search/?api=1&query="+query;}
     if(btn){btn.classList.add("active");btn.textContent="🛑 ИСКЛУЧИ АЛАРМ — интервенција активна";}
   } else {
     banner.classList.remove("show");
@@ -960,7 +963,7 @@ function vehicleTap(event,name){
 function toggleVehicleStatus(name){
   const next=!vehicleStatuses[name];if(next)vehicleStatuses[name]=true;else delete vehicleStatuses[name];
   vehicleStatusLocalTs=Date.now();renderFleet();
-  db.collection("dailyActivityEvents").add({date:(alarm&&alarm.active?localISODate(new Date(alarm.startedAt||Date.now())):localISODate()),kind:"vehicle",name,active:!!next,interventionId:(alarm&&alarm.active?alarm.interventionId:null),ts:Date.now()}).catch(err=>console.warn("Daily vehicle history:",err));
+  if(alarm&&alarm.active&&alarm.interventionId) db.collection("dailyActivityEvents").add({date:localISODate(new Date(alarm.startedAt||Date.now())),kind:"vehicle",name,active:!!next,interventionId:alarm.interventionId,ts:Date.now()}).catch(err=>console.warn("Daily vehicle history:",err));
   try{localStorage.setItem('tppeVehicleStatuses',JSON.stringify({statuses:vehicleStatuses,updatedAt:vehicleStatusLocalTs}));}catch(e){}
   const ref=db.collection('appdata').doc('vehicleStatuses');
   db.runTransaction(async t=>{const snap=await t.get(ref);const data=snap.exists?(snap.data()||{}):{};const statuses=data.statuses||{};if(next)statuses[name]=true;else delete statuses[name];t.set(ref,{statuses,updatedAt:Date.now()});}).catch(err=>{console.warn('Vehicle status sync:',err);if(typeof showToast==='function')showToast('Неуспешна синхронизација на статусот на возилото.',true);});
@@ -996,10 +999,10 @@ function updateCurrentDuty(){
     return `<span class="shift-count" title="Присутни / вкупно">${present}/${total}</span>`;
   }
   document.getElementById("currentContent").innerHTML=
-    `<div class="shift team-${slot.duty}">
+    `<div class="shift duty-card team-${slot.duty}">
       <h3>${shield(slot.duty)} Дежурна — Смена ${slot.duty} ${shiftCountLabel(slot.duty)}</h3>
       <p style="margin:6px 0 2px;color:#94a3b8;font-size:.85rem">${periodLabel}</p>
-      <div class="names" style="font-size:1rem">${names(slot.duty)}</div>
+      <div class="names duty-names">${names(slot.duty)}</div>
     </div>
     <div class="shift team-${slot.standby}" style="margin-top:8px">
       <h3>${shield(slot.standby)} Приправна — Смена ${slot.standby} ${shiftCountLabel(slot.standby)}</h3>
@@ -1220,9 +1223,20 @@ function saveToCloud(skipPin=false){
       document.getElementById("syncStatus").style.color="#f87171";
       if(typeof showToast==="function") showToast("Грешка: "+err.message,true); else alert("Грешка: "+err.message);});
 }
+// Снимка на тековните статуси (на терен / повикани / возила) и отсутните,
+// запишана како дел од интервенцијата – за да не се изгуби никој означен пред/по алармот.
+function logInterventionSnapshot(interventionId,startedAt,ts,withAbsences){
+  const date=localISODate(new Date(startedAt));
+  const add=(e)=>db.collection("dailyActivityEvents").add(Object.assign({date,interventionId,active:true,ts},e)).catch(err=>console.warn("Daily snapshot:",err));
+  Object.keys(fieldStatuses||{}).forEach(name=>{if(fieldStatuses[name])add({kind:"field",name});});
+  Object.keys(calledStatuses||{}).forEach(name=>{if(calledStatuses[name])add({kind:"called",name});});
+  Object.keys(vehicleStatuses||{}).forEach(name=>{if(vehicleStatuses[name])add({kind:"vehicle",name});});
+  if(withAbsences)[1,2,3,4].forEach(t=>(absences[t]||[]).forEach(name=>db.collection("dailyActivityEvents").add({date,kind:"absence",name,active:true,team:t,ts}).catch(err=>console.warn("Daily absence snapshot:",err))));
+}
 function toggleAlarm(){
   if(alarm && alarm.active){
     const endedAt=Date.now();
+    if(alarm.interventionId) logInterventionSnapshot(alarm.interventionId,alarm.startedAt||endedAt,endedAt,false);
     db.collection("dailyActivityEvents").add({date:localISODate(new Date(alarm.startedAt||endedAt)),kind:"alarm_end",interventionId:alarm.interventionId||null,place:alarm.location||"",burning:alarm.details||"",ts:endedAt}).catch(err=>console.warn("Daily alarm end history:",err));
     alarm={active:false,location:"",details:"",startedAt:endedAt};
     const loc=document.getElementById("alarmLocationInput");
@@ -1237,6 +1251,7 @@ function toggleAlarm(){
     const startedAt=Date.now();
     const interventionId="int_"+startedAt+"_"+Math.random().toString(36).slice(2,8);
     alarm={active:true,location,details,startedAt,interventionId};
+    logInterventionSnapshot(interventionId,startedAt,startedAt+1,true);
     db.collection("dailyActivityEvents").add({date:localISODate(new Date(startedAt)),kind:"alarm_start",interventionId,place:location,burning:details,ts:startedAt}).catch(err=>{console.warn("Daily alarm start history:",err);if(typeof showToast==="function")showToast("Не е зачувана историјата на интервенцијата. Проверете Firebase правила.",true);});
   }
   updateAlarmUI();
@@ -1440,9 +1455,9 @@ function renderDailyInterventions(){
     const related=dailyActivityEvents.filter(e=>e.interventionId===it.interventionId).sort((a,b)=>(a.ts||0)-(b.ts||0));
     const ended=related.find(e=>e.kind==="alarm_end");
     const people={field:new Set(),called:new Set(),vehicle:new Set()};
-    related.forEach(e=>{const k=e.kind;if(people[k]){if(e.active)people[k].add(e.name);else people[k].delete(e.name);}});
+    related.forEach(e=>{const k=e.kind;if(people[k]&&e.active)people[k].add(e.name);});
     const names=(k)=>[...people[k]].join(", ")||"—";
-    return `<div class="daily-intervention"><strong>${i+1}. ${escapeDaily(it.place||"Место не е наведено")}</strong><div class="di-meta"><b>Што горело / настан:</b> ${escapeDaily(it.burning||"Не е наведено")}</div><div class="di-meta">Почеток: ${new Date(it.ts).toLocaleTimeString("mk-MK",{hour:"2-digit",minute:"2-digit"})}${ended?" · Крај: "+new Date(ended.ts).toLocaleTimeString("mk-MK",{hour:"2-digit",minute:"2-digit"}):" · Во тек"}</div><div class="di-meta"><b>На терен:</b> ${escapeDaily(names("field"))}</div><div class="di-meta"><b>Повикани:</b> ${escapeDaily(names("called"))}</div><div class="di-meta"><b>Возила:</b> ${escapeDaily(names("vehicle"))}</div></div>`;
+    return `<div class="daily-intervention"><strong>${i+1}. ${escapeDaily(it.place||"Место не е наведено")}</strong><div class="di-meta">Почеток: ${new Date(it.ts).toLocaleTimeString("mk-MK",{hour:"2-digit",minute:"2-digit"})}${ended?" · Крај: "+new Date(ended.ts).toLocaleTimeString("mk-MK",{hour:"2-digit",minute:"2-digit"}):" · Во тек"}</div><div class="di-meta"><b>На терен:</b> ${escapeDaily(names("field"))}</div><div class="di-meta"><b>Повикани:</b> ${escapeDaily(names("called"))}</div><div class="di-meta"><b>Возила:</b> ${escapeDaily(names("vehicle"))}</div></div>`;
   }).join("");
 }
 function buildDutyReportText(){
@@ -1451,22 +1466,22 @@ function buildDutyReportText(){
   const dateLabel=new Date(yy,mm-1,dd).toLocaleDateString("mk-MK",{weekday:"long",year:"numeric",month:"long",day:"2-digit"});
   const events=(dailyActivityEvents||[]).slice().sort((a,b)=>(a.ts||0)-(b.ts||0));
   const starts=events.filter(e=>e.kind==="alarm_start");
-  const latest=(kind)=>{const state={};events.filter(e=>e.kind===kind).forEach(e=>{state[e.name]=!!e.active;});return Object.keys(state).filter(n=>state[n]);};
-  const absent=latest("absence");
-  const lines=["ТППЕ СТРУМИЦА — ДНЕВЕН ИЗВЕШТАЈ","Датум: "+dateLabel,"Генериран: "+new Date().toLocaleString("mk-MK"),"","ВКУПНО ИНТЕРВЕНЦИИ: "+starts.length];
+  const hm=(ts)=>new Date(ts).toLocaleTimeString("mk-MK",{hour:"2-digit",minute:"2-digit"});
+  const absState={};events.filter(e=>e.kind==="absence").forEach(e=>{absState[e.name]=!!e.active;});
+  const absent=Object.keys(absState).filter(n=>absState[n]);
+  const lines=["ТППЕ СТРУМИЦА — ДНЕВЕН ИЗВЕШТАЈ","Датум: "+dateLabel,"","ВКУПНО ИНТЕРВЕНЦИИ: "+starts.length];
   if(!starts.length)lines.push("Нема регистрирани интервенции.");
   starts.forEach((it,i)=>{
     const rel=events.filter(e=>e.interventionId===it.interventionId);
     const ended=rel.find(e=>e.kind==="alarm_end");
-    const state=(kind)=>{const map={};rel.filter(e=>e.kind===kind).forEach(e=>map[e.name]=!!e.active);return Object.keys(map).filter(n=>map[n]);};
-    lines.push("",(i+1)+". ИНТЕРВЕНЦИЈА", "   Место: "+(it.place||"—"),"   Што горело / настан: "+(it.burning||"—"),"   Почеток: "+new Date(it.ts).toLocaleTimeString("mk-MK"));
-    if(ended)lines.push("   Завршена: "+new Date(ended.ts).toLocaleTimeString("mk-MK"));else lines.push("   Статус: ВО ТЕК");
-    lines.push("   Пожарникари на терен: "+(state("field").join(", ")||"—"),"   Повикани пожарникари: "+(state("called").join(", ")||"—"),"   Возила на терен: "+(state("vehicle").join(", ")||"—"));
+    // Секој што бил означен барем еднаш за време на интервенцијата.
+    const who=(kind)=>[...new Set(rel.filter(e=>e.kind===kind&&e.active).map(e=>e.name))];
+    lines.push("",(i+1)+". ИНТЕРВЕНЦИЈА","   Место: "+(it.place||"—"),"   Почеток: "+hm(it.ts),"   Крај: "+(ended?hm(ended.ts):"во тек"),
+      "   Возила: "+(who("vehicle").join(", ")||"—"),
+      "   На терен: "+(who("field").join(", ")||"—"),
+      "   Повикани: "+(who("called").join(", ")||"—"));
   });
-  lines.push("","ОТСУТНИ ПОЖАРНИКАРИ",absent.join(", ")||"Нема евидентирани отсутни.");
-  const unlinked=events.filter(e=>!e.interventionId&&["field","called","vehicle"].includes(e.kind));
-  if(unlinked.length){lines.push("","ПРОМЕНИ НАДВОР ОД АКТИВНА ИНТЕРВЕНЦИЈА");unlinked.forEach(e=>lines.push("   "+new Date(e.ts).toLocaleTimeString("mk-MK")+" — "+e.name+" — "+e.kind+" — "+(e.active?"активно":"исклучено")));}
-  lines.push("","Напомена: извештајот ги содржи промените регистрирани во апликацијата до моментот на генерирање.","— Крај на дневниот извештај —");
+  lines.push("","ОТСУТНИ ТОЈ ДЕН",absent.join(", ")||"Нема евидентирани отсутни.");
   return lines.join("\n");
 }
 function openDutyReport(){
