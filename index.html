@@ -1380,7 +1380,7 @@ function renderDailyInterventions(){
     related.forEach(e=>{const k=e.kind;if(people[k]&&e.active)people[k].add(e.name);});
     const names=(k)=>[...people[k]].join(", ")||"—";
     const dutyTeam=Number(it.dutyTeam)||dutyTeamAt(it.ts);
-    return `<div class="daily-intervention team-${dutyTeam}"><strong>${i+1}. ${escapeDaily(it.place||"Место не е наведено")} · Смена ${dutyTeam}</strong><div class="di-meta">Почеток: ${new Date(it.ts).toLocaleTimeString("mk-MK",{hour:"2-digit",minute:"2-digit"})}${ended?" · Крај: "+new Date(ended.ts).toLocaleTimeString("mk-MK",{hour:"2-digit",minute:"2-digit"}):" · Во тек"}</div><div class="di-meta"><b>На терен:</b> ${escapeDaily(names("field"))}</div><div class="di-meta"><b>Повикани:</b> ${escapeDaily(names("called"))}</div><div class="di-meta"><b>Возила:</b> ${escapeDaily(names("vehicle"))}</div></div>`;
+    return `<div class="daily-intervention team-${dutyTeam}"><strong>${i+1}. ${escapeDaily(it.place||"Место не е наведено")} · Смена ${dutyTeam}</strong><div class="di-meta"><b>Што гори / настан:</b> ${escapeDaily(it.burning||"Не е наведено")}</div><div class="di-meta">Почеток: ${new Date(it.ts).toLocaleTimeString("mk-MK",{hour:"2-digit",minute:"2-digit"})}${ended?" · Крај: "+new Date(ended.ts).toLocaleTimeString("mk-MK",{hour:"2-digit",minute:"2-digit"}):" · Во тек"}</div><div class="di-meta"><b>На терен:</b> ${escapeDaily(names("field"))}</div><div class="di-meta"><b>Повикани:</b> ${escapeDaily(names("called"))}</div><div class="di-meta"><b>Возила:</b> ${escapeDaily(names("vehicle"))}</div></div>`;
   }).join("");
 }
 function buildDutyReportText(){
@@ -1400,7 +1400,7 @@ function buildDutyReportText(){
     // Секој што бил означен барем еднаш за време на интервенцијата.
     const who=(kind)=>[...new Set(rel.filter(e=>e.kind===kind&&e.active).map(e=>e.name))];
     const dutyTeam=Number(it.dutyTeam)||dutyTeamAt(it.ts);
-    lines.push("",(i+1)+". ИНТЕРВЕНЦИЈА","   Дежурна смена: "+dutyTeam,"   Место: "+(it.place||"—"),"   Почеток: "+hm(it.ts),"   Крај: "+(ended?hm(ended.ts):"во тек"),
+    lines.push("",(i+1)+". ИНТЕРВЕНЦИЈА","   Дежурна смена: "+dutyTeam,"   Место: "+(it.place||"—"),"   Што гори / настан: "+(it.burning||"—"),"   Почеток: "+hm(it.ts),"   Крај: "+(ended?hm(ended.ts):"во тек"),
       "   Возила: "+(who("vehicle").join(", ")||"—"),
       "   На терен: "+(who("field").join(", ")||"—"),
       "   Повикани: "+(who("called").join(", ")||"—"));
