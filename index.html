@@ -856,6 +856,13 @@ function updateAlarmUI(){
     header.classList.add("alarm-on");
     if(map){const query=encodeURIComponent((alarm.location||"")+", Strumica, North Macedonia");const src="https://maps.google.com/maps?q="+query+"&t=h&output=embed";if(map.dataset.query!==query){map.src=src;map.dataset.query=query;}if(mapLink)mapLink.href="https://www.google.com/maps/search/?api=1&query="+query;}
     if(btn){btn.classList.add("active");btn.textContent="🛑 ИСКЛУЧИ АЛАРМ — интервенција активна";}
+    // Автоматски скрол до мапата – еднаш по нова интервенција, кај сите корисници.
+    const alarmKey=String(alarm.interventionId||alarm.startedAt||"active");
+    let seen="";try{seen=sessionStorage.getItem("tppeAlarmScrolled")||"";}catch(e){}
+    if(map && seen!==alarmKey){
+      try{sessionStorage.setItem("tppeAlarmScrolled",alarmKey);}catch(e){}
+      setTimeout(()=>{try{map.scrollIntoView({behavior:"smooth",block:"center"});}catch(e){map.scrollIntoView();}},350);
+    }
   } else {
     banner.classList.remove("show");
     header.classList.remove("alarm-on");
