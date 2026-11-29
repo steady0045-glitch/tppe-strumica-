@@ -188,26 +188,13 @@ header.alarm-on::after{content:"🔥";position:absolute;bottom:4px;left:50%;tran
 #teams{display:none}
 #teams.open{display:block}
 
-.chat-profile{margin:10px 0}
-.chat-profile label{display:block;font-size:.82rem;color:#cbd5e1;margin:0 0 6px;font-weight:600}
-.chat-status{font-size:.76rem;color:#94a3b8;margin:8px 0}
-.chat-messages{height:190px;overflow-y:auto;overscroll-behavior:contain;background:#0b1220;border:1px solid #334155;border-radius:12px;padding:10px;display:flex;flex-direction:column;gap:9px}
-.chat-empty{color:#94a3b8;text-align:center;font-size:.88rem;margin:auto;padding:20px 8px}
-.chat-message{background:#1e293b;border:1px solid #334155;border-radius:12px;padding:9px 11px;max-width:94%;align-self:flex-start;overflow-wrap:anywhere}
-.chat-message .chat-meta{display:flex;gap:10px;align-items:center;justify-content:space-between;margin-bottom:5px}
-.chat-message .chat-sender{font-size:.82rem;font-weight:700;color:#7dd3fc}
-.chat-message .chat-time{font-size:.68rem;color:#94a3b8;white-space:nowrap}
-.chat-message .chat-body{font-size:.92rem;line-height:1.45;white-space:pre-wrap;color:#f1f5f9}
-.chat-compose{display:flex;gap:8px;align-items:stretch;margin-top:9px}
-.chat-compose textarea{flex:1;min-width:0;resize:vertical;min-height:44px}
-.chat-compose button{min-width:92px;align-self:stretch;margin:0}
 
 
 /* Desktop edition: live clock/date/weather. Always visible, including narrow browser windows. */
 .desktop-clock{display:flex;flex:1 1 100%;flex-direction:column;justify-content:center;align-items:center;min-width:0;gap:5px;margin:10px 0 0;padding:8px 4px;background:transparent;border:0;border-radius:0;box-shadow:none}
 @media (min-width: 900px){
   body{max-width:1600px;width:calc(100% - 56px);margin:0 auto;padding:22px 0 48px;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));column-gap:22px;row-gap:16px;font-size:16px}
-  #splash,#toast,#offlineBanner,#mainHeader,#syncStatus,#alarmBanner,#currentDuty,#liveChatPanel,#results,#pinGate{grid-column:1/-1}
+  #splash,#toast,#offlineBanner,#mainHeader,#syncStatus,#alarmBanner,#currentDuty,#results,#pinGate{grid-column:1/-1}
   header#mainHeader{display:grid;grid-template-columns:minmax(0,1.15fr) minmax(0,1fr);align-items:center;gap:26px;text-align:left;padding:22px 28px;margin-bottom:0;min-height:250px;background:transparent;border:0;box-shadow:none}
   header .emblem-row{grid-column:1;grid-row:1/4;width:100%;margin:0;display:flex;flex-wrap:nowrap;align-items:center;justify-content:flex-start;gap:26px}
   header .emblem-row::before,header .emblem-row::after{display:none}
@@ -225,7 +212,7 @@ header.alarm-on::after{content:"🔥";position:absolute;bottom:4px;left:50%;tran
   #currentDuty{padding:22px}
   #currentDuty h2{font-size:1.35rem}
   #currentContent{font-size:1.05rem}
-  #liveChatPanel{max-width:none}
+  
   #calendar{width:100%;table-layout:fixed}
   #calendar th,#calendar td{padding:12px 7px}
   input,textarea,select{font-size:1rem}
@@ -416,6 +403,16 @@ header .emblem-face.back .year-193{
 .daily-intervention .di-meta{font-size:.9em;opacity:.9;margin:3px 0}
 .daily-intervention button{margin-top:7px}
 .daily-report-actions{display:flex;flex-wrap:wrap;gap:8px;margin-top:12px}
+
+.daily-intervention.team-1,.duty-report-preview.team-1,.notice.team-1{border-left:5px solid #f87171}
+.daily-intervention.team-2,.duty-report-preview.team-2,.notice.team-2{border-left:5px solid #fbbf24}
+.daily-intervention.team-3,.duty-report-preview.team-3,.notice.team-3{border-left:5px solid #60a5fa}
+.daily-intervention.team-4,.duty-report-preview.team-4,.notice.team-4{border-left:5px solid #4ade80}
+.daily-intervention.team-1 strong,.duty-report-preview.team-1 .report-heading,.notice.team-1 .notice-meta{color:#fca5a5}
+.daily-intervention.team-2 strong,.duty-report-preview.team-2 .report-heading,.notice.team-2 .notice-meta{color:#fcd34d}
+.daily-intervention.team-3 strong,.duty-report-preview.team-3 .report-heading,.notice.team-3 .notice-meta{color:#93c5fd}
+.daily-intervention.team-4 strong,.duty-report-preview.team-4 .report-heading,.notice.team-4 .notice-meta{color:#86efac}
+.duty-report-preview{white-space:pre-wrap;border:1px solid #475569;border-left-width:5px;border-radius:10px;padding:12px;background:#0f172a;color:#e2e8f0;max-height:420px;overflow:auto}
 </style>
 </head>
 <body>
@@ -467,22 +464,14 @@ header .emblem-face.back .year-193{
 
 <div class="panel"><h2>📢 Огласна табла</h2><div id="noticeBoard"></div></div>
 
-<div class="panel" id="liveChatPanel">
-  <h2>💬 Заеднички LIVE CHAT <span class="now-badge">LIVE</span></h2>
-  <p class="note">Еден разговор за сите колеги. Внеси го твоето име и напиши порака.</p>
-  <div class="chat-profile">
-    <label for="chatName">Твоето име и презиме</label>
-    <input id="chatName" type="text" maxlength="60" placeholder="Име и презиме" autocomplete="name">
-  </div>
-  <div id="chatStatus" class="chat-status">Се поврзува со разговорот...</div>
-  <div id="chatMessages" class="chat-messages" aria-live="polite">
-    <div class="chat-empty">Сè уште нема пораки. Започни разговор.</div>
-  </div>
-  <div class="chat-compose">
-    <textarea id="chatText" rows="2" maxlength="1000" placeholder="Напиши порака..." onkeydown="chatEnterSend(event)"></textarea>
-    <button class="blue" type="button" onclick="sendChatMessage()">➤ Испрати</button>
-  </div>
-  <p class="note">Името се зачувува на овој уред за следното користење.</p>
+<div class="panel" id="alarmControlPanel">
+  <h2>🚨 Аларм / интервенција</h2>
+  <label for="alarmLocationInput" style="display:block;margin:8px 0 5px;font-weight:700">Место на интервенција</label>
+  <input id="alarmLocationInput" type="text" maxlength="80" placeholder="Пр. с. Вељуса, ул. Маршал Тито">
+  <label for="alarmDetailsInput" style="display:block;margin:10px 0 5px;font-weight:700">Што гори / краток опис</label>
+  <input id="alarmDetailsInput" type="text" maxlength="120" placeholder="Пр. пожар на куќа / запалена сува трева">
+  <button id="alarmBtn" class="red full" onclick="toggleAlarm()">🚨 АЛАРМ — вклучи интервенција</button>
+  <p class="note">При вклучување, местото и краткиот опис ќе се прикажат во црвениот аларм кај сите корисници.</p>
 </div>
 
 <div class="panel"><h2>☎️ Важни службени броеви</h2><ul class="phone-list service-list" id="serviceList"></ul></div>
@@ -529,15 +518,7 @@ header .emblem-face.back .year-193{
   <textarea id="newNoticeText" placeholder="Внеси информација за огласната табла..."></textarea>
   <button class="blue full" onclick="addNotice()">➕ Објави на огласна табла</button>
 </div>
-<div class="panel">
-  <h2>🚨 Аларм / интервенција</h2>
-  <label for="alarmLocationInput" style="display:block;margin:8px 0 5px;font-weight:700">Место на интервенција</label>
-  <input id="alarmLocationInput" type="text" maxlength="80" placeholder="Пр. с. Вељуса, ул. Маршал Тито">
-  <label for="alarmDetailsInput" style="display:block;margin:10px 0 5px;font-weight:700">Што гори / краток опис</label>
-  <input id="alarmDetailsInput" type="text" maxlength="120" placeholder="Пр. пожар на куќа / запалена сува трева">
-  <button id="alarmBtn" class="red full" onclick="toggleAlarm()">🚨 АЛАРМ — вклучи интервенција</button>
-  <p class="note">При вклучување, местото и краткиот опис ќе се прикажат во црвениот аларм кај сите корисници.</p>
-</div>
+
 <div class="panel admin-panel">
   <button type="button" class="admin-gear" id="adminGear" onclick="toggleAdminTools()" aria-label="Поставки / уредување" title="Поставки">⚙️</button>
   <div id="adminTools" style="display:none">
@@ -667,83 +648,6 @@ function checkIncomingAlerts(data){
 }
 
 
-// Заеднички разговор за администраторската и колегијалната верзија.
-let chatUnsubscribe = null;
-function escapeChatHTML(value){
-  return String(value ?? "").replace(/[&<>"']/g, ch => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[ch]));
-}
-function chatEnterSend(event){
-  if(event.key==="Enter" && !event.shiftKey){
-    event.preventDefault();
-    sendChatMessage();
-  }
-}
-function chatDate(value){
-  try{
-    const d=value && typeof value.toDate==="function" ? value.toDate() : new Date(value || Date.now());
-    return d.toLocaleString("mk-MK",{day:"2-digit",month:"2-digit",hour:"2-digit",minute:"2-digit"});
-  }catch(e){return "";}
-}
-function renderChatMessages(snapshot){
-  const box=document.getElementById("chatMessages");
-  if(!box)return;
-  const docs=snapshot.docs || [];
-  if(!docs.length){
-    box.innerHTML='<div class="chat-empty">Сè уште нема пораки. Започни разговор.</div>';
-    return;
-  }
-  box.innerHTML=docs.map(doc=>{
-    const m=doc.data()||{};
-    return `<div class="chat-message">
-      <div class="chat-meta"><span class="chat-sender">${escapeChatHTML(m.name||"Пожарникар")}</span><span class="chat-time">${escapeChatHTML(chatDate(m.createdAt||m.clientTs))}</span></div>
-      <div class="chat-body">${escapeChatHTML(m.text||"")}</div>
-    </div>`;
-  }).join("");
-  box.scrollTop=box.scrollHeight;
-}
-function initLiveChat(){
-  const nameInput=document.getElementById("chatName");
-  const status=document.getElementById("chatStatus");
-  if(!nameInput || !status || chatUnsubscribe)return;
-  nameInput.value=localStorage.getItem("tppeChatDisplayName")||"";
-  chatUnsubscribe=db.collection("chatMessages").orderBy("createdAt","asc").limitToLast(60).onSnapshot(
-    renderChatMessages,
-    err=>{
-      status.textContent="Чатот не е достапен: "+(err.message||"проверете ги Firebase правилата.");
-      status.style.color="#f87171";
-    }
-  );
-  status.textContent="● Поврзано – пораките се ажурираат во живо";
-  status.style.color="#4ade80";
-}
-async function sendChatMessage(){
-  const nameInput=document.getElementById("chatName");
-  const textInput=document.getElementById("chatText");
-  const status=document.getElementById("chatStatus");
-  const name=(nameInput?.value||"").trim();
-  const text=(textInput?.value||"").trim();
-  if(!name){alert("Внеси го твоето име и презиме.");nameInput?.focus();return;}
-  if(!text){textInput?.focus();return;}
-  if(name.length>60 || text.length>1000)return;
-  localStorage.setItem("tppeChatDisplayName",name);
-  try{
-    await db.collection("chatMessages").add({
-      name,
-      text,
-      createdAt:firebase.firestore.FieldValue.serverTimestamp(),
-      clientTs:Date.now()
-    });
-    textInput.value="";
-    status.textContent="Пораката е испратена.";
-    status.style.color="#4ade80";
-  }catch(err){
-    status.textContent="Неуспешно испраќање: "+(err.message||"проверете ја интернет-врската и Firebase правилата.");
-    status.style.color="#f87171";
-  }
-}
-
-
-
 const SHIELD_COLORS = {1:"#f87171",2:"#fbbf24",3:"#60a5fa",4:"#4ade80"};
 function shield(n){
   const c = SHIELD_COLORS[n] || "#94a3b8";
@@ -797,6 +701,15 @@ function getSlot(date,hour){
   const duty=cycle[i],standby=cycle[mod(i+1,8)],next=cycle[mod(i+2,8)];
   const free=[1,2,3,4].find(x=>x!==duty&&x!==standby&&x!==next);
   return {duty,standby,next,free};
+}
+function dutyTeamAt(timestamp){
+  const d=new Date(Number(timestamp)||Date.now());
+  const h=d.getHours();
+  let start;
+  if(h<7) start=new Date(d.getFullYear(),d.getMonth(),d.getDate()-1,19);
+  else if(h<19) start=new Date(d.getFullYear(),d.getMonth(),d.getDate(),7);
+  else start=new Date(d.getFullYear(),d.getMonth(),d.getDate(),19);
+  return getSlot(start,start.getHours()).duty;
 }
 function normName(v){return String(v||"").toLowerCase().replace(/[\s.]+/g," ").trim();}
 // Толерантно барање на телефон: точно име, па без разлика на големи/мали букви,
@@ -1029,6 +942,7 @@ function shiftCard(title,s){
     <div class="shift team-${s.next}"><p style="display:flex;align-items:center;gap:6px"><b>${shield(s.next)} Наредна — Смена ${s.next}:</b></p><div class="names">${names(s.next)}</div></div>
     <div class="shift team-${s.free}"><p style="display:flex;align-items:center;gap:6px"><b>${shield(s.free)} Слободна — Смена ${s.free}:</b></p><div class="names">${names(s.free)}</div></div>`;
 }
+function escapeNotice(v){return String(v??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));}
 function renderNotices(admin){
   const board=document.getElementById("noticeBoard");
   const sorted=[...notices].sort((a,b)=>b.ts-a.ts);
@@ -1037,7 +951,9 @@ function renderNotices(admin){
   } else {
     board.innerHTML=sorted.map(n=>{
       const del=admin?`<button class="notice-del" onclick="deleteNotice('${n.id}')" title="Избриши">Избриши</button>`:"";
-      return `<div class="notice">${del}<div class="notice-meta">${n.date||""}</div><div class="notice-text">${(n.text||"").replace(/</g,"&lt;")}</div></div>`;
+      const teamClass=n.colorTeam?` team-${Number(n.colorTeam)}`:"";
+      const teamLabel=n.colorTeam?` · Смена ${Number(n.colorTeam)}`:"";
+      return `<div class="notice${teamClass}">${del}<div class="notice-meta">${escapeNotice(n.date||"")}${teamLabel}</div><div class="notice-text">${escapeNotice(n.text||"")}</div></div>`;
     }).join("");
   }
 
@@ -1250,9 +1166,9 @@ function toggleAlarm(){
     if(!details){alert("Внеси краток опис на интервенцијата.");document.getElementById("alarmDetailsInput").focus();return;}
     const startedAt=Date.now();
     const interventionId="int_"+startedAt+"_"+Math.random().toString(36).slice(2,8);
-    alarm={active:true,location,details,startedAt,interventionId};
+    alarm={active:true,location,details,startedAt,interventionId,dutyTeam:dutyTeamAt(startedAt)};
     logInterventionSnapshot(interventionId,startedAt,startedAt+1,true);
-    db.collection("dailyActivityEvents").add({date:localISODate(new Date(startedAt)),kind:"alarm_start",interventionId,place:location,burning:details,ts:startedAt}).catch(err=>{console.warn("Daily alarm start history:",err);if(typeof showToast==="function")showToast("Не е зачувана историјата на интервенцијата. Проверете Firebase правила.",true);});
+    db.collection("dailyActivityEvents").add({date:localISODate(new Date(startedAt)),kind:"alarm_start",interventionId,place:location,burning:details,dutyTeam:dutyTeamAt(startedAt),ts:startedAt}).catch(err=>{console.warn("Daily alarm start history:",err);if(typeof showToast==="function")showToast("Не е зачувана историјата на интервенцијата. Проверете Firebase правила.",true);});
   }
   updateAlarmUI();
   saveToCloud(true);
@@ -1331,7 +1247,6 @@ function collectEditorData(){
 function saveLocalThenCloud(){collectEditorData();render(true);updateCurrentDuty();saveToCloud();}
 
 try{const cached=JSON.parse(localStorage.getItem("tppeCache")||"null");if(cached)applyData(cached);}catch(e){}
-initLiveChat();
 db.collection("appdata").doc("main").onSnapshot(
   (snap)=>{
     if(snap.exists){applyData(snap.data());document.getElementById("syncStatus").textContent="● Синхронизирано";document.getElementById("syncStatus").style.color="#4ade80";}
@@ -1457,7 +1372,8 @@ function renderDailyInterventions(){
     const people={field:new Set(),called:new Set(),vehicle:new Set()};
     related.forEach(e=>{const k=e.kind;if(people[k]&&e.active)people[k].add(e.name);});
     const names=(k)=>[...people[k]].join(", ")||"—";
-    return `<div class="daily-intervention"><strong>${i+1}. ${escapeDaily(it.place||"Место не е наведено")}</strong><div class="di-meta">Почеток: ${new Date(it.ts).toLocaleTimeString("mk-MK",{hour:"2-digit",minute:"2-digit"})}${ended?" · Крај: "+new Date(ended.ts).toLocaleTimeString("mk-MK",{hour:"2-digit",minute:"2-digit"}):" · Во тек"}</div><div class="di-meta"><b>На терен:</b> ${escapeDaily(names("field"))}</div><div class="di-meta"><b>Повикани:</b> ${escapeDaily(names("called"))}</div><div class="di-meta"><b>Возила:</b> ${escapeDaily(names("vehicle"))}</div></div>`;
+    const dutyTeam=Number(it.dutyTeam)||dutyTeamAt(it.ts);
+    return `<div class="daily-intervention team-${dutyTeam}"><strong>${i+1}. ${escapeDaily(it.place||"Место не е наведено")} · Смена ${dutyTeam}</strong><div class="di-meta">Почеток: ${new Date(it.ts).toLocaleTimeString("mk-MK",{hour:"2-digit",minute:"2-digit"})}${ended?" · Крај: "+new Date(ended.ts).toLocaleTimeString("mk-MK",{hour:"2-digit",minute:"2-digit"}):" · Во тек"}</div><div class="di-meta"><b>На терен:</b> ${escapeDaily(names("field"))}</div><div class="di-meta"><b>Повикани:</b> ${escapeDaily(names("called"))}</div><div class="di-meta"><b>Возила:</b> ${escapeDaily(names("vehicle"))}</div></div>`;
   }).join("");
 }
 function buildDutyReportText(){
@@ -1476,7 +1392,8 @@ function buildDutyReportText(){
     const ended=rel.find(e=>e.kind==="alarm_end");
     // Секој што бил означен барем еднаш за време на интервенцијата.
     const who=(kind)=>[...new Set(rel.filter(e=>e.kind===kind&&e.active).map(e=>e.name))];
-    lines.push("",(i+1)+". ИНТЕРВЕНЦИЈА","   Место: "+(it.place||"—"),"   Почеток: "+hm(it.ts),"   Крај: "+(ended?hm(ended.ts):"во тек"),
+    const dutyTeam=Number(it.dutyTeam)||dutyTeamAt(it.ts);
+    lines.push("",(i+1)+". ИНТЕРВЕНЦИЈА","   Дежурна смена: "+dutyTeam,"   Место: "+(it.place||"—"),"   Почеток: "+hm(it.ts),"   Крај: "+(ended?hm(ended.ts):"во тек"),
       "   Возила: "+(who("vehicle").join(", ")||"—"),
       "   На терен: "+(who("field").join(", ")||"—"),
       "   Повикани: "+(who("called").join(", ")||"—"));
@@ -1505,9 +1422,20 @@ function toggleDutyReport(){
 }
 function generateDutyReport(){
   const text=buildDutyReportText(),box=document.getElementById("dutyReportBox");
-  if(box){box.style.display="block";box.textContent=text;}
+  const team=dutyTeamAt(Date.now());
   window._lastDutyReport=text;
+  window._lastDutyReportTeam=team;
+  if(box){box.style.display="block";box.className="duty-report-preview team-"+team;box.innerHTML='<div class="report-heading" style="font-weight:800;margin-bottom:8px">📋 ДНЕВЕН ИЗВЕШТАЈ · ДЕЖУРНА СМЕНА '+team+'</div><div></div><button class="green full" type="button" onclick="publishDutyReport()" style="margin-top:12px">📢 Објави го извештајот на огласна табла</button>';box.querySelector('div:nth-child(2)').textContent=text;}
   if(typeof showToast==="function")showToast("✓ Дневниот извештај е генериран");
+}
+function publishDutyReport(){
+  const text=window._lastDutyReport||buildDutyReportText();
+  const team=Number(window._lastDutyReportTeam)||dutyTeamAt(Date.now());
+  const now=new Date();
+  notices.unshift({id:"report_"+Date.now(),text,ts:now.getTime(),date:now.toLocaleString("mk-MK",{weekday:"short",day:"2-digit",month:"short",hour:"2-digit",minute:"2-digit"}),colorTeam:team,source:"dailyReport"});
+  render(!!window.IS_ADMIN);
+  saveToCloud(true);
+  if(typeof showToast==="function")showToast("✓ Дневниот извештај е објавен на огласната табла");
 }
 function copyDutyReport(){
   const text=window._lastDutyReport||buildDutyReportText();
