@@ -293,29 +293,34 @@ header#mainHeader .welcome,header#mainHeader .sub{text-align:center}
 
 
 body{transition:background .45s ease,color .35s ease}
-/* Постојан амблем – 3D свртување со 193 (работи и на десктоп) */
+/* Постојан амблем – 3D свртување со 193 (десктоп + мобилен) */
 header .emblem-center{
   display:flex;align-items:center;justify-content:center;min-width:0;
-  perspective:1200px;
-  -webkit-perspective:1200px;
+  perspective:1400px;
+  -webkit-perspective:1400px;
   transform-style:preserve-3d;
-  overflow:visible;
+  -webkit-transform-style:preserve-3d;
+  overflow:visible !important;
   z-index:5;
+  position:relative;
 }
 header .emblem-flip{
   width:clamp(76px,19vw,132px);height:clamp(76px,19vw,132px);
   position:relative;
-  transform-style:preserve-3d;
-  -webkit-transform-style:preserve-3d;
-  animation:emblemSpin 8s ease-in-out infinite;
+  transform-style:preserve-3d !important;
+  -webkit-transform-style:preserve-3d !important;
+  animation:emblemSpin 7s ease-in-out infinite !important;
   will-change:transform;
   transform:translateZ(0);
+  -webkit-transform:translateZ(0);
 }
 header .emblem-face{
   position:absolute;inset:0;
-  backface-visibility:hidden;-webkit-backface-visibility:hidden;
-  display:flex;align-items:center;justify-content:center;border-radius:14px;
+  backface-visibility:hidden !important;
+  -webkit-backface-visibility:hidden !important;
+  display:flex;align-items:center;justify-content:center;
   transform-style:preserve-3d;
+  -webkit-transform-style:preserve-3d;
 }
 header .emblem-face.front img{
   width:100%;height:100%;object-fit:contain;display:block;padding:0;box-sizing:border-box;
@@ -329,7 +334,8 @@ header .emblem-face.back{
   box-sizing:border-box;overflow:visible;
   border-radius:0;
 }
-header .emblem-face.back{transform:rotateY(180deg)}
+header .emblem-face.front{transform:rotateY(0deg);-webkit-transform:rotateY(0deg)}
+header .emblem-face.back{transform:rotateY(180deg);-webkit-transform:rotateY(180deg)}
 header .emblem-face.back .year-193{
   font-family:var(--font-head,'Fira Sans Condensed',system-ui,sans-serif);
   font-size:clamp(1.85rem,5.5vw,2.75rem);font-weight:900;color:#fbbf24;
@@ -346,14 +352,23 @@ header .emblem-face.back .year-193{
   border:0;
 }
 @keyframes emblemSpin{
-  0%,12%{transform:rotateY(0deg)}
-  38%,50%{transform:rotateY(180deg)}
-  76%,88%{transform:rotateY(360deg)}
-  100%{transform:rotateY(360deg)}
+  0%,15%{transform:rotateY(0deg);-webkit-transform:rotateY(0deg)}
+  40%,55%{transform:rotateY(180deg);-webkit-transform:rotateY(180deg)}
+  80%,100%{transform:rotateY(360deg);-webkit-transform:rotateY(360deg)}
+}
+/* Fallback: кросфејд ако 3D не е достапен */
+@supports not (transform-style: preserve-3d) {
+  header .emblem-face{position:absolute;inset:0}
+  header .emblem-face.back{transform:none !important;-webkit-transform:none !important;opacity:0}
+  header .emblem-flip{animation:none !important}
+  header .emblem-face.front{animation:emblemFadeFront 7s ease-in-out infinite}
+  header .emblem-face.back{animation:emblemFadeBack 7s ease-in-out infinite}
+  @keyframes emblemFadeFront{0%,20%{opacity:1}35%,55%{opacity:0}70%,100%{opacity:1}}
+  @keyframes emblemFadeBack{0%,20%{opacity:0}35%,55%{opacity:1}70%,100%{opacity:0}}
 }
 @media (min-width:900px){
   header .emblem-flip{width:clamp(150px,14vw,190px);height:clamp(150px,14vw,190px)}
-  header .emblem-center{perspective:1400px;-webkit-perspective:1400px}
+  header .emblem-center{perspective:1600px;-webkit-perspective:1600px}
 }
 @media (max-width:380px){
   header .emblem-flip{width:70px;height:70px}
@@ -752,7 +767,12 @@ header .emblem-center::before{
 
 /* Осигури вртeње и на десктоп (override на можни конфликти) */
 header .emblem-flip{
-  animation:emblemSpin 8s ease-in-out infinite !important;
+  animation:emblemSpin 7s ease-in-out infinite !important;
+  transform-style:preserve-3d !important;
+  -webkit-transform-style:preserve-3d !important;
+}
+header#mainHeader, header#mainHeader .header-top, header .emblem-center{
+  overflow:visible !important;
 }
 @media (prefers-reduced-motion:reduce){
   header .emblem-flip{animation:none !important}
@@ -868,7 +888,7 @@ button.green{box-shadow:0 0 0 1px rgba(22,163,74,.3)}
   <div class="welcome" aria-label="Еден тим - Една мисија"><span class="w1">Еден тим</span><span class="w2">Една мисија</span></div>
 </header>
 <div id="syncStatus">Се поврзува...</div>
-<div id="alarmBanner"><div class="alarm-banner-title">Интервенција во тек</div><div class="alarm-banner-detail" id="alarmLocationLine">Место: <span id="alarmLocationText"></span></div><div class="alarm-banner-detail" id="alarmDetailsLine">Што гори / опис: <span id="alarmDetailsText"></span></div><iframe id="alarmMap" title="Мапа на интервенцијата" loading="lazy" referrerpolicy="no-referrer-when-downgrade" allowfullscreen></iframe><div class="note" style="color:#fecaca;margin-top:6px">📍 Локација на интервенцијата · <a id="alarmMapLink" href="#" target="_blank" rel="noopener" style="color:#fff;text-decoration:underline">Отвори во Google Maps</a></div></div>
+<div id="alarmBanner"><div class="alarm-banner-title">Интервенција во тек</div><div id="alarmBannerList"></div><div class="alarm-banner-detail" id="alarmLocationLine">Место: <span id="alarmLocationText"></span></div><div class="alarm-banner-detail" id="alarmDetailsLine">Што гори / опис: <span id="alarmDetailsText"></span></div><iframe id="alarmMap" title="Мапа на интервенцијата" loading="lazy" referrerpolicy="no-referrer-when-downgrade" allowfullscreen></iframe><div class="note" style="color:#fecaca;margin-top:6px">📍 Локација на интервенцијата · <a id="alarmMapLink" href="#" target="_blank" rel="noopener" style="color:#fff;text-decoration:underline">Отвори во Google Maps</a></div></div>
 <div class="panel" id="currentDuty">
   <h2><span class="h2-title">Во моментов</span> <span class="now-badge">LIVE</span><span class="count-chips"><span class="count-chip called" title="Повикани од приправност"><b id="calledCountBadge">0</b><span>повикани</span></span><span class="count-chip field" title="Пожарникари на терен"><b id="fieldCountBadge">0</b><span>на терен</span></span></span></h2>
   <div id="currentContent">Се вчитува...</div>
@@ -889,8 +909,10 @@ button.green{box-shadow:0 0 0 1px rgba(22,163,74,.3)}
   <input id="alarmLocationInput" type="text" maxlength="80" placeholder="Пр. с. Вељуса, ул. Маршал Тито">
   <label for="alarmDetailsInput" style="display:block;margin:10px 0 5px;font-weight:700">Што гори / краток опис</label>
   <input id="alarmDetailsInput" type="text" maxlength="120" placeholder="Пр. пожар на куќа / запалена сува трева">
-  <button id="alarmBtn" class="red full" onclick="toggleAlarm()">Вклучи аларм</button>
-  <p class="note">При вклучување, местото и краткиот опис ќе се прикажат во црвениот аларм кај сите корисници.</p>
+  <button id="alarmBtn" class="red full" onclick="startOrAddAlarm()">Вклучи аларм</button>
+  <button id="alarmEndBtn" class="secondary full" style="display:none;margin-top:8px" onclick="endAllAlarms()">Исклучи аларм (сите интервенции)</button>
+  <div id="activeInterventionsList" class="note" style="margin-top:10px;display:none"></div>
+  <p class="note">Откако ќе се вклучи алармот, нови интервенции се допишуваат. Означување на пожарникари и возила на терен е дозволено само додека е активен алармот.</p>
 </div>
 
 <div class="panel"><h2>Службени броеви</h2><ul class="phone-list service-list" id="serviceList"></ul></div>
@@ -1112,7 +1134,32 @@ let vehicles = [];
 let vehicleStatuses = {};
 let vehicleTapTimers = {};
 let vehicleStatusLocalTs = 0;
-let alarm = { active: false, location: "", details: "" };
+let alarm = { active: false, location: "", details: "", interventions: [] };
+function normalizeAlarm(a){
+  if(!a || typeof a!=="object") return {active:false,location:"",details:"",interventions:[]};
+  let list = Array.isArray(a.interventions) ? a.interventions.slice() : [];
+  // backward compat: single-object shape
+  if(!list.length && a.active && (a.interventionId || a.location)){
+    list=[{interventionId:a.interventionId||("int_"+(a.startedAt||Date.now())),location:a.location||"",details:a.details||"",startedAt:a.startedAt||Date.now(),dutyTeam:a.dutyTeam||null}];
+  }
+  list=list.filter(it=>it && (it.interventionId||it.location));
+  const latest=list.length?list[list.length-1]:null;
+  return {
+    active:!!(a.active && list.length),
+    location:latest?(latest.location||""):(a.location||""),
+    details:latest?(latest.details||""):(a.details||""),
+    startedAt:latest?(latest.startedAt||null):(a.startedAt||null),
+    interventionId:latest?(latest.interventionId||null):(a.interventionId||null),
+    dutyTeam:latest?(latest.dutyTeam||null):(a.dutyTeam||null),
+    interventions:list
+  };
+}
+function primaryIntervention(){
+  const a=normalizeAlarm(alarm);
+  const list=a.interventions||[];
+  return list.length?list[list.length-1]:null;
+}
+
 const cycle = [1,3,4,1,2,4,3,2];
 const anchor = new Date(2026,9,30,7);
 let monthDate = new Date();
@@ -1216,6 +1263,10 @@ function fieldNameHoldEnd(event,name){
 let fieldStatusesLocalTs=0;
 function toggleFieldStatus(name){
   const next=!fieldStatuses[name];
+  if(next && !(alarm && alarm.active)){
+    if(typeof showToast==='function') showToast('Означување „на терен“ е дозволено само додека е активен алармот.',true);
+    return;
+  }
   if(next){fieldStatuses[name]=true;delete calledStatuses[name];}
   else delete fieldStatuses[name];
   fieldStatusesLocalTs=Date.now();
@@ -1226,6 +1277,10 @@ function toggleFieldStatus(name){
 }
 function toggleCalledStatus(name){
   const next=!calledStatuses[name];
+  if(next && !(alarm && alarm.active)){
+    if(typeof showToast==='function') showToast('Означување „повикан“ е дозволено само додека е активен алармот.',true);
+    return;
+  }
   if(next){calledStatuses[name]=true;delete fieldStatuses[name];}
   else delete calledStatuses[name];
   fieldStatusesLocalTs=Date.now();
@@ -1256,7 +1311,8 @@ function saveFieldStatusTransaction(name,kind,active){
     return updatedAt;
   }).then(ts=>{
     if(ts&&ts>fieldStatusesLocalTs) fieldStatusesLocalTs=ts;
-    if(alarm&&alarm.active&&alarm.interventionId) db.collection("dailyActivityEvents").add({date:localISODate(new Date(alarm.startedAt||Date.now())),kind:kind,name,active:!!active,interventionId:alarm.interventionId,ts:Date.now()}).catch(err=>console.warn("Daily field history:",err));
+    const prim=primaryIntervention();
+    if(alarm&&alarm.active&&prim&&prim.interventionId) db.collection("dailyActivityEvents").add({date:localISODate(new Date(prim.startedAt||Date.now())),kind:kind,name,active:!!active,interventionId:prim.interventionId,ts:Date.now()}).catch(err=>console.warn("Daily field history:",err));
   }).catch(err=>{
     if(typeof showToast==='function') showToast('Неуспешна синхронизација на статусите. Проверете интернет.',true);
     console.warn('Field status write:',err);
@@ -1264,32 +1320,67 @@ function saveFieldStatusTransaction(name,kind,active){
 }
 
 function updateAlarmUI(){
+  alarm=normalizeAlarm(alarm);
   const banner=document.getElementById("alarmBanner");
   const header=document.getElementById("mainHeader");
   const btn=document.getElementById("alarmBtn");
+  const endBtn=document.getElementById("alarmEndBtn");
   const locationText=document.getElementById("alarmLocationText");
   const detailsText=document.getElementById("alarmDetailsText");
   const map=document.getElementById("alarmMap");
   const mapLink=document.getElementById("alarmMapLink");
-  if(alarm && alarm.active){
-    if(locationText) locationText.textContent=(alarm.location||"").trim()||"Не е наведено";
-    if(detailsText) detailsText.textContent=(alarm.details||"").trim()||"Не е наведен опис";
+  const listHost=document.getElementById("alarmBannerList");
+  const activeList=document.getElementById("activeInterventionsList");
+  const list=alarm.interventions||[];
+  const prim=list.length?list[list.length-1]:null;
+  if(alarm.active && list.length){
+    if(listHost){
+      if(list.length===1){
+        listHost.innerHTML="";
+      } else {
+        listHost.innerHTML=list.map((it,i)=>`<div class="alarm-banner-detail"><strong>${i+1}.</strong> ${escapeHTML(it.location||"—")} — ${escapeHTML(it.details||"—")}</div>`).join("");
+      }
+    }
+    if(locationText) locationText.textContent=(prim.location||"").trim()||"Не е наведено";
+    if(detailsText) detailsText.textContent=(prim.details||"").trim()||"Не е наведен опис";
+    // hide single lines if multi list shown
+    const locLine=document.getElementById("alarmLocationLine");
+    const detLine=document.getElementById("alarmDetailsLine");
+    if(list.length>1){if(locLine)locLine.style.display="none";if(detLine)detLine.style.display="none";}
+    else{if(locLine)locLine.style.display="";if(detLine)detLine.style.display="";}
     banner.classList.add("show");
     header.classList.add("alarm-on");
-    if(map){const query=encodeURIComponent((alarm.location||"")+", Strumica, North Macedonia");const src="https://maps.google.com/maps?q="+query+"&t=h&output=embed";if(map.dataset.query!==query){map.src=src;map.dataset.query=query;}if(mapLink)mapLink.href="https://www.google.com/maps/search/?api=1&query="+query;}
-    if(btn){btn.classList.add("active");btn.textContent="Исклучи аларм — интервенцијата е активна";}
-    // Автоматски скрол до мапата – еднаш по нова интервенција, кај сите корисници.
-    const alarmKey=String(alarm.interventionId||alarm.startedAt||"active");
+    if(map){const query=encodeURIComponent((prim.location||"")+", Strumica, North Macedonia");const src="https://maps.google.com/maps?q="+query+"&t=h&output=embed";if(map.dataset.query!==query){map.src=src;map.dataset.query=query;}if(mapLink)mapLink.href="https://www.google.com/maps/search/?api=1&query="+query;}
+    if(btn){btn.classList.add("active");btn.textContent="Додај уште една интервенција";}
+    if(endBtn){endBtn.style.display="block";}
+    if(activeList){
+      activeList.style.display="block";
+      activeList.innerHTML="<strong>Активни интервенции ("+list.length+"):</strong>"+
+        list.map((it,i)=>{
+          const id=JSON.stringify(String(it.interventionId||"")).replace(/</g,"\u003c");
+          return `<div style="display:flex;align-items:flex-start;gap:8px;margin:8px 0;padding:8px 10px;border:1px solid #475569;border-radius:10px;background:rgba(15,23,42,.35)">
+            <div style="flex:1;line-height:1.35"><b>${i+1}.</b> ${escapeHTML(it.location||"—")}<br><span style="opacity:.9">${escapeHTML(it.details||"—")}</span></div>
+            <button type="button" class="secondary" style="min-height:36px;padding:6px 10px;font-size:.85rem;white-space:nowrap" onclick='endOneIntervention(${id})'>Заврши</button>
+          </div>`;
+        }).join("");
+    }
+    const alarmKey=String(prim.interventionId||prim.startedAt||"active");
     let seen="";try{seen=sessionStorage.getItem("tppeAlarmScrolled")||"";}catch(e){}
     if(map && seen!==alarmKey){
       try{sessionStorage.setItem("tppeAlarmScrolled",alarmKey);}catch(e){}
       setTimeout(()=>{try{map.scrollIntoView({behavior:"smooth",block:"center"});}catch(e){map.scrollIntoView();}},350);
     }
   } else {
+    if(listHost) listHost.innerHTML="";
     banner.classList.remove("show");
     header.classList.remove("alarm-on");
     if(map){map.removeAttribute("src");map.dataset.query="";}if(mapLink)mapLink.href="#";
     if(btn){btn.classList.remove("active");btn.textContent="Вклучи аларм";}
+    if(endBtn){endBtn.style.display="none";}
+    if(activeList){activeList.style.display="none";activeList.innerHTML="";}
+    const locLine=document.getElementById("alarmLocationLine");
+    const detLine=document.getElementById("alarmDetailsLine");
+    if(locLine)locLine.style.display="";if(detLine)detLine.style.display="";
   }
 }
 function renderFleet(){
@@ -1303,9 +1394,15 @@ function vehicleTap(event,name){
   vehicleTapTimers[name]=setTimeout(()=>{delete vehicleTapTimers[name];},360);
 }
 function toggleVehicleStatus(name){
-  const next=!vehicleStatuses[name];if(next)vehicleStatuses[name]=true;else delete vehicleStatuses[name];
+  const next=!vehicleStatuses[name];
+  if(next && !(alarm && alarm.active)){
+    if(typeof showToast==='function') showToast('Означување возило „на терен“ е дозволено само додека е активен алармот.',true);
+    return;
+  }
+  if(next)vehicleStatuses[name]=true;else delete vehicleStatuses[name];
   vehicleStatusLocalTs=Date.now();renderFleet();
-  if(alarm&&alarm.active&&alarm.interventionId) db.collection("dailyActivityEvents").add({date:localISODate(new Date(alarm.startedAt||Date.now())),kind:"vehicle",name,active:!!next,interventionId:alarm.interventionId,ts:Date.now()}).catch(err=>console.warn("Daily vehicle history:",err));
+  const prim=primaryIntervention();
+  if(alarm&&alarm.active&&prim&&prim.interventionId) db.collection("dailyActivityEvents").add({date:localISODate(new Date(prim.startedAt||Date.now())),kind:"vehicle",name,active:!!next,interventionId:prim.interventionId,ts:Date.now()}).catch(err=>console.warn("Daily vehicle history:",err));
   try{localStorage.setItem('tppeVehicleStatuses',JSON.stringify({statuses:vehicleStatuses,updatedAt:vehicleStatusLocalTs}));}catch(e){}
   const ref=db.collection('appdata').doc('vehicleStatuses');
   db.runTransaction(async t=>{const snap=await t.get(ref);const data=snap.exists?(snap.data()||{}):{};const statuses=data.statuses||{};if(next)statuses[name]=true;else delete statuses[name];t.set(ref,{statuses,updatedAt:Date.now()});}).catch(err=>{console.warn('Vehicle status sync:',err);if(typeof showToast==='function')showToast('Неуспешна синхронизација на статусот на возилото.',true);});
@@ -1514,7 +1611,7 @@ function applyData(data){
   if(data.notices) notices=data.notices;
   if(data.gallery) gallery=data.gallery;
   if(Array.isArray(data.vehicles)) vehicles=data.vehicles;
-  if(data.alarm) alarm=data.alarm; else alarm={active:false,location:"",details:""};
+  if(data.alarm) alarm=normalizeAlarm(data.alarm); else alarm={active:false,location:"",details:"",interventions:[]};
   if(data.adminPin){ setAdminPin(data.adminPin); }
   try{localStorage.setItem("tppeCache",JSON.stringify({teams,novoSelo,absences,phones,servicePhones,notices,gallery,vehicles,alarm}))}catch(e){}
   render(window.IS_ADMIN);
@@ -1578,30 +1675,88 @@ function logInterventionSnapshot(interventionId,startedAt,ts,withAbsences){
   Object.keys(vehicleStatuses||{}).forEach(name=>{if(vehicleStatuses[name])add({kind:"vehicle",name});});
   if(withAbsences)[1,2,3,4].forEach(t=>(absences[t]||[]).forEach(name=>db.collection("dailyActivityEvents").add({date,kind:"absence",name,active:true,team:t,ts}).catch(err=>console.warn("Daily absence snapshot:",err))));
 }
-function toggleAlarm(){
-  if(alarm && alarm.active){
-    const endedAt=Date.now();
-    if(alarm.interventionId) logInterventionSnapshot(alarm.interventionId,alarm.startedAt||endedAt,endedAt,false);
-    db.collection("dailyActivityEvents").add({date:localISODate(new Date(alarm.startedAt||endedAt)),kind:"alarm_end",interventionId:alarm.interventionId||null,place:alarm.location||"",burning:alarm.details||"",ts:endedAt}).catch(err=>console.warn("Daily alarm end history:",err));
-    alarm={active:false,location:"",details:"",startedAt:endedAt};
+function startOrAddAlarm(){
+  const location=(document.getElementById("alarmLocationInput").value||"").trim();
+  const details=(document.getElementById("alarmDetailsInput").value||"").trim();
+  if(!location){alert("Внеси место на интервенцијата.");document.getElementById("alarmLocationInput").focus();return;}
+  if(!details){alert("Внеси краток опис на интервенцијата.");document.getElementById("alarmDetailsInput").focus();return;}
+  alarm=normalizeAlarm(alarm);
+  const startedAt=Date.now();
+  const interventionId="int_"+startedAt+"_"+Math.random().toString(36).slice(2,8);
+  const item={interventionId,location,details,startedAt,dutyTeam:dutyTeamAt(startedAt)};
+  const list=(alarm.interventions||[]).slice();
+  list.push(item);
+  alarm={active:true,location,details,startedAt,interventionId,dutyTeam:item.dutyTeam,interventions:list};
+  logInterventionSnapshot(interventionId,startedAt,startedAt+1,true);
+  db.collection("dailyActivityEvents").add({date:localISODate(new Date(startedAt)),kind:"alarm_start",interventionId,place:location,burning:details,dutyTeam:item.dutyTeam,ts:startedAt}).catch(err=>{console.warn("Daily alarm start history:",err);if(typeof showToast==="function")showToast("Не е зачувана историјата на интервенцијата. Проверете Firebase правила.",true);});
+  const loc=document.getElementById("alarmLocationInput");
+  const desc=document.getElementById("alarmDetailsInput");
+  if(loc) loc.value="";
+  if(desc) desc.value="";
+  if(typeof showToast==="function") showToast(list.length>1 ? ("✓ Додадена интервенција #"+list.length) : "✓ Алармот е вклучен");
+  updateAlarmUI();
+  saveToCloud(true);
+}
+function endAllAlarms(){
+  alarm=normalizeAlarm(alarm);
+  if(!(alarm && alarm.active)) return;
+  if(!confirm("Исклучи го алармот и заврши ги сите активни интервенции ("+ (alarm.interventions||[]).length +")?")) return;
+  const endedAt=Date.now();
+  (alarm.interventions||[]).forEach(it=>{
+    if(it.interventionId) logInterventionSnapshot(it.interventionId,it.startedAt||endedAt,endedAt,false);
+    db.collection("dailyActivityEvents").add({date:localISODate(new Date(it.startedAt||endedAt)),kind:"alarm_end",interventionId:it.interventionId||null,place:it.location||"",burning:it.details||"",ts:endedAt}).catch(err=>console.warn("Daily alarm end history:",err));
+  });
+  alarm={active:false,location:"",details:"",startedAt:endedAt,interventions:[]};
+  const loc=document.getElementById("alarmLocationInput");
+  const desc=document.getElementById("alarmDetailsInput");
+  if(loc) loc.value="";
+  if(desc) desc.value="";
+  if(typeof showToast==="function") showToast("✓ Алармот е исклучен");
+  updateAlarmUI();
+  saveToCloud(true);
+}
+function endOneIntervention(interventionId){
+  alarm=normalizeAlarm(alarm);
+  if(!(alarm && alarm.active)) return;
+  const list=(alarm.interventions||[]).slice();
+  const idx=list.findIndex(it=>String(it.interventionId)===String(interventionId));
+  if(idx<0){
+    if(typeof showToast==="function") showToast("Интервенцијата не е пронајдена.",true);
+    return;
+  }
+  const it=list[idx];
+  const label=(it.location||"интервенцијата");
+  if(!confirm("Заврши интервенција: "+label+"?")) return;
+  const endedAt=Date.now();
+  if(it.interventionId) logInterventionSnapshot(it.interventionId,it.startedAt||endedAt,endedAt,false);
+  db.collection("dailyActivityEvents").add({date:localISODate(new Date(it.startedAt||endedAt)),kind:"alarm_end",interventionId:it.interventionId||null,place:it.location||"",burning:it.details||"",ts:endedAt}).catch(err=>console.warn("Daily alarm end history:",err));
+  list.splice(idx,1);
+  if(!list.length){
+    alarm={active:false,location:"",details:"",startedAt:endedAt,interventions:[]};
     const loc=document.getElementById("alarmLocationInput");
     const desc=document.getElementById("alarmDetailsInput");
     if(loc) loc.value="";
     if(desc) desc.value="";
+    if(typeof showToast==="function") showToast("✓ Последната интервенција е завршена — алармот е исклучен");
   } else {
-    const location=(document.getElementById("alarmLocationInput").value||"").trim();
-    const details=(document.getElementById("alarmDetailsInput").value||"").trim();
-    if(!location){alert("Внеси место на интервенцијата.");document.getElementById("alarmLocationInput").focus();return;}
-    if(!details){alert("Внеси краток опис на интервенцијата.");document.getElementById("alarmDetailsInput").focus();return;}
-    const startedAt=Date.now();
-    const interventionId="int_"+startedAt+"_"+Math.random().toString(36).slice(2,8);
-    alarm={active:true,location,details,startedAt,interventionId,dutyTeam:dutyTeamAt(startedAt)};
-    logInterventionSnapshot(interventionId,startedAt,startedAt+1,true);
-    db.collection("dailyActivityEvents").add({date:localISODate(new Date(startedAt)),kind:"alarm_start",interventionId,place:location,burning:details,dutyTeam:dutyTeamAt(startedAt),ts:startedAt}).catch(err=>{console.warn("Daily alarm start history:",err);if(typeof showToast==="function")showToast("Не е зачувана историјата на интервенцијата. Проверете Firebase правила.",true);});
+    const prim=list[list.length-1];
+    alarm={
+      active:true,
+      location:prim.location||"",
+      details:prim.details||"",
+      startedAt:prim.startedAt||null,
+      interventionId:prim.interventionId||null,
+      dutyTeam:prim.dutyTeam||null,
+      interventions:list
+    };
+    if(typeof showToast==="function") showToast("✓ Интервенцијата е завршена — алармот продолжува ("+list.length+" активни)");
   }
   updateAlarmUI();
   saveToCloud(true);
 }
+// backward alias
+function toggleAlarm(){ if(alarm && alarm.active) endAllAlarms(); else startOrAddAlarm(); }
+
 function addNotice(){
   if(!requirePin()) return;
   const ta=document.getElementById("newNoticeText");
