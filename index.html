@@ -81,9 +81,12 @@ tr[data-date]{cursor:pointer}
 .cell-t4{background:#15803d;color:#dcfce7;font-weight:700}
 .cell-holiday{box-shadow:inset 0 0 0 2px #fbbf24}
 .holiday-mark{display:block;font-size:.62rem;color:#fbbf24;margin-top:2px;font-weight:600;line-height:1.2;max-width:90px;margin-left:auto;margin-right:auto}
+tr.weekend-row td:first-child{background:rgba(100,116,139,.14)}
+.weekend-mark{display:inline-block;font-size:.58rem;color:#94a3b8;font-weight:600;margin-left:4px;opacity:.85;letter-spacing:.02em}
 .legend{display:flex;flex-wrap:wrap;gap:8px;margin-top:10px}
 .legend span{display:inline-flex;align-items:center;gap:5px;font-size:.78rem;padding:4px 8px;border-radius:6px;background:#0f172a}
 .legend i{width:12px;height:12px;border-radius:3px;display:inline-block}
+.legend i.wk{background:rgba(148,163,184,.45);border:1px solid #64748b}
 .note{color:#94a3b8;font-size:.8rem;margin-top:10px}
 .phone-list{list-style:none;padding:0;margin:0;counter-reset:phone}
 .phone-item{display:flex;align-items:center;justify-content:space-between;padding:11px 0;border-bottom:1px solid #334155;gap:10px}
@@ -543,8 +546,11 @@ td:last-child{border-radius:0 6px 6px 0}
 .cell-t4{background:color-mix(in srgb,var(--t4) 30%,var(--surface));color:var(--t4t)}
 .cell-holiday{box-shadow:inset 3px 0 0 var(--amber)}
 .holiday-mark{color:var(--amber-ink)}
+tr.weekend-row td:first-child{background:color-mix(in srgb,var(--muted) 12%,var(--surface))}
+.weekend-mark{color:var(--muted)}
 .legend span{background:var(--surface-2);color:var(--text)}
 .legend i.sw1{background:var(--t1)}.legend i.sw2{background:var(--t2)}.legend i.sw3{background:var(--t3)}.legend i.sw4{background:var(--t4)}
+.legend i.wk{background:color-mix(in srgb,var(--muted) 45%,transparent);border:1px solid var(--line)}
 tr[data-date]:hover td{filter:brightness(1.06)}
 
 /* Отсутни / составни картички */
@@ -693,6 +699,8 @@ td:first-child{border-radius:var(--r-sm) 0 0 var(--r-sm)}
 td:last-child{border-radius:0 var(--r-sm) var(--r-sm) 0}
 tr[data-date] td{padding:10px 4px}
 .cell-holiday{box-shadow:inset 4px 0 0 var(--amber)}
+tr.weekend-row td:first-child{background:color-mix(in srgb,var(--muted) 12%,var(--surface))}
+.weekend-mark{opacity:.9}
 .legend span{border-radius:var(--r-sm);padding:5px 9px;font-weight:500}
 .legend i{border-radius:3px}
 
@@ -970,14 +978,21 @@ body.person-dragging{cursor:grabbing}
     <span><i class="sw2"></i> Смена 2</span>
     <span><i class="sw3"></i> Смена 3</span>
     <span><i class="sw4"></i> Смена 4</span>
+    <span><i class="wk"></i> Викенд</span>
     <span>Празник</span>
   </div>
-  <p class="note">Жолтата ленти = државен / верски празник во РС Македонија. Бојата = дежурна смена.</p>
+  <p class="note">Жолтата ленти = државен / верски празник во РС Македонија. Бојата = дежурна смена. Светлосивата позадина = викенд (сабота/недела).</p>
 </div>
 <div class="panel">
-  <h2>Телефонски именик</h2>
-  <div class="search-box"><input type="text" id="phoneSearch" placeholder="Пребарај..." oninput="filterPhones()"></div>
-  <ul class="phone-list" id="phoneList"></ul>
+  <h2 class="teams-toggle" id="phoneToggle" onclick="togglePhoneList()">
+    <span>Телефонски именик</span>
+    <span class="chevron">▼</span>
+  </h2>
+  <div id="phonePanelBody" style="display:none">
+    <div class="search-box"><input type="text" id="phoneSearch" placeholder="Пребарај..." oninput="filterPhones()"></div>
+    <ul class="phone-list" id="phoneList"></ul>
+  </div>
+  <p class="note" id="phonePanelHint">Кликни на насловот за да се отвори / затвори именик.</p>
 </div>
 
 <div class="panel">
@@ -1021,6 +1036,11 @@ body.person-dragging{cursor:grabbing}
     <div class="actions" style="margin-top:18px">
       <button class="green" onclick="saveLocalThenCloud()">Зачувај сè</button>
     </div>
+  </div>
+  <div id="monthHoursSection" style="margin-top:18px">
+    <h3 style="color:#fbbf24;margin:0 0 6px">Пресметка на часови по смена</h3>
+    <p class="note" style="margin-top:0">За месецот прикажан во „Месечен преглед“. Викенд = часови во <b>недела</b>. Празник = часови на државен/верски празник. Вишок = вкупно часови на смената минус работните часови на администрација (пон–пет × 8 ч, без празници). Дневна 07:00–19:00, ноќна 19:00–07:00.</p>
+    <div id="monthHoursBox" class="report-box" style="font-size:.82rem;margin-top:8px">Отвори календарски месец за пресметка...</div>
   </div>
   </div>
 </div>
@@ -1697,6 +1717,16 @@ function toggleTeams(){
   box.classList.toggle("open");
   tog.classList.toggle("open");
 }
+function togglePhoneList(){
+  const body=document.getElementById("phonePanelBody");
+  const tog=document.getElementById("phoneToggle");
+  const hint=document.getElementById("phonePanelHint");
+  if(!body||!tog) return;
+  const open=body.style.display==="none";
+  body.style.display=open?"block":"none";
+  tog.classList.toggle("open",open);
+  if(hint) hint.style.display=open?"none":"";
+}
 function showToast(msg, isErr){
   const t=document.getElementById("toast");
   if(!t){alert(msg);return;}
@@ -1762,6 +1792,66 @@ function move(n){
   render(window.IS_ADMIN);
 }
 function monthMove(n){monthDate=new Date(monthDate.getFullYear(),monthDate.getMonth()+n,1);drawCalendar()}
+/** Пресметка на часови по смена за даден месец (календарски часови во месецот).
+ *  adminHours = работни денови на администрација (пон–пет, без празници) × 8 ч.
+ */
+function computeMonthShiftHours(y,m){
+  const days=new Date(y,m+1,0).getDate();
+  const stats={};
+  for(let n=1;n<=4;n++) stats[n]={total:0,day:0,night:0,sunday:0,holiday:0};
+  let adminDays=0;
+  for(let d=1;d<=days;d++){
+    const date=new Date(y,m,d);
+    const hol=holidayName(y,m,d);
+    const isSun=date.getDay()===0;
+    const dow=date.getDay(); // 0=нд … 6=сб
+    // Администрација: пон–пет (1–5), без празник
+    if(dow>=1 && dow<=5 && !hol) adminDays++;
+    // Дневна смена 07–19
+    const dayDuty=getSlot(date,7).duty;
+    stats[dayDuty].total+=12; stats[dayDuty].day+=12;
+    if(isSun) stats[dayDuty].sunday+=12;
+    if(hol) stats[dayDuty].holiday+=12;
+    // Ноќна смена што почнува претходниот ден 19:00 → денес 00–07 (7 ч)
+    const prev=new Date(y,m,d-1);
+    const nightDutyPrev=getSlot(prev,19).duty;
+    stats[nightDutyPrev].total+=7; stats[nightDutyPrev].night+=7;
+    if(isSun) stats[nightDutyPrev].sunday+=7;
+    if(hol) stats[nightDutyPrev].holiday+=7;
+    // Ноќна смена што почнува денес 19:00 → 19–24 (5 ч)
+    const nightDuty=getSlot(date,19).duty;
+    stats[nightDuty].total+=5; stats[nightDuty].night+=5;
+    if(isSun) stats[nightDuty].sunday+=5;
+    if(hol) stats[nightDuty].holiday+=5;
+  }
+  return {stats, adminHours: adminDays*8, adminDays};
+}
+function renderMonthHours(){
+  const box=document.getElementById("monthHoursBox");
+  if(!box) return;
+  const y=monthDate.getFullYear(),m=monthDate.getMonth();
+  const {stats, adminHours, adminDays}=computeMonthShiftHours(y,m);
+  const monthName=monthDate.toLocaleDateString("mk-MK",{month:"long",year:"numeric"}).replace(/\s*г\.?$/i,"");
+  let html=`<div style="margin-bottom:8px;font-weight:700;color:var(--amber,#fbbf24)">${monthName}</div>`;
+  html+=`<p class="note" style="margin:0 0 8px;font-size:.75rem">Администрација (пон–пет, 8 ч, без празници): <b>${adminDays}</b> дена × 8 = <b>${adminHours}</b> ч. Вишок = вкупно часови на смената − ${adminHours}.</p>`;
+  html+="<table style='width:100%;font-size:.8rem;border-collapse:collapse;text-align:center'><thead><tr>"+
+    "<th style='padding:6px 4px'>Смена</th><th style='padding:6px 4px'>Вкупно</th><th style='padding:6px 4px'>Дневна</th><th style='padding:6px 4px'>Ноќна</th><th style='padding:6px 4px'>Недела</th><th style='padding:6px 4px'>Празник</th><th style='padding:6px 4px'>Вишок</th></tr></thead><tbody>";
+  for(let n=1;n<=4;n++){
+    const s=stats[n];
+    const excess=s.total-adminHours;
+    const excessStyle=excess>0?"color:#fbbf24;font-weight:700":"color:#94a3b8";
+    html+=`<tr><td class="cell-t${n}" style="padding:7px 4px;font-weight:700">${n}</td>`+
+      `<td style="padding:7px 4px">${s.total}</td>`+
+      `<td style="padding:7px 4px">${s.day}</td>`+
+      `<td style="padding:7px 4px">${s.night}</td>`+
+      `<td style="padding:7px 4px">${s.sunday}</td>`+
+      `<td style="padding:7px 4px">${s.holiday}</td>`+
+      `<td style="padding:7px 4px;${excessStyle}">${excess>0?"+":""}${excess}</td></tr>`;
+  }
+  html+="</tbody></table>";
+  html+="<p class='note' style='margin:8px 0 0;font-size:.72rem'>Часовите се според распоредот (без отсуства). Недела = часови што календарски паѓаат во недела. Празник = часови на ден означен како празник. Вишок = разлика во однос на администрација (пон–пет × 8 ч, без празници).</p>";
+  box.innerHTML=html;
+}
 function drawCalendar(){
   const y=monthDate.getFullYear(),m=monthDate.getMonth();
   document.getElementById("monthLabel").textContent=monthDate.toLocaleDateString("mk-MK",{month:"long",year:"numeric"}).replace(/\s*г\.?$/i,"");
@@ -1771,15 +1861,19 @@ function drawCalendar(){
     const date=new Date(y,m,d),a=getSlot(date,7),b=getSlot(date,19);
     const key=`${y}-${String(m+1).padStart(2,"0")}-${String(d).padStart(2,"0")}`;
     const hol=holidayName(y,m,d);
+    const isWeekend=date.getDay()===0||date.getDay()===6;
     const sel=key===selected?"outline:2px solid #fbbf24;outline-offset:-2px;":"";
     const holClass=hol?" cell-holiday":"";
     const holTxt=hol?`<span class="holiday-mark">🎉 ${hol}</span>`:"";
-    html+=`<tr data-date="${key}" style="${sel}" onclick="chooseDay('${key}')" title="${hol||""}">
-      <td class="${holClass}">${String(d).padStart(2,"0")}${holTxt}</td>
+    const wkMark=isWeekend?`<span class="weekend-mark">${date.getDay()===6?"сб":"нд"}</span>`:"";
+    const rowClass=isWeekend?" weekend-row":"";
+    html+=`<tr class="${rowClass.trim()}" data-date="${key}" style="${sel}" onclick="chooseDay('${key}')" title="${hol||(isWeekend?(date.getDay()===6?"Сабота":"Недела"):"")}">
+      <td class="${holClass}">${String(d).padStart(2,"0")}${wkMark}${holTxt}</td>
       <td class="cell-t${a.duty}">${a.duty}</td>
       <td class="cell-t${b.duty}">${b.duty}</td></tr>`;
   }
   document.getElementById("calendar").innerHTML=html;
+  if(typeof renderMonthHours==="function") renderMonthHours();
 }
 function chooseDay(v){document.getElementById("date").value=v;render(window.IS_ADMIN);window.scrollTo(0,0)}
 function applyData(data){
@@ -2022,6 +2116,7 @@ function toggleAdminTools(){
   box.style.display="block";gear.classList.add("open");
   const ed=document.getElementById("editor");
   if(ed.style.display!=="block"){buildEditor();ed.style.display="block";}
+  if(typeof renderMonthHours==="function") renderMonthHours();
 }
 function toggleEditor(){
   if(!requirePin()) return;
