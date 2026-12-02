@@ -849,7 +849,33 @@ button.green{box-shadow:0 0 0 1px rgba(22,163,74,.3)}
   header#mainHeader{overflow:visible}
 }
 </style>
-
+<style id="share-ui">
+.alarm-share{display:block;width:100%;margin:10px 0 4px;min-height:50px;background:#fff;color:#8f1d12;border:0;border-radius:var(--r-md,10px);font-family:var(--font-head,inherit);font-size:1.2rem;font-weight:700;letter-spacing:.02em;box-shadow:inset 0 -2px 0 rgba(0,0,0,.12)}
+.alarm-share:active{filter:brightness(.93)}
+.notice-share{margin-top:8px;min-height:36px;padding:6px 12px;font-size:.88rem;background:var(--btn,#334155);color:var(--btn-ink,#fff);border:0;border-radius:8px}
+#shareSheet{position:fixed;inset:0;z-index:100000;background:rgba(5,7,11,.72);display:none;align-items:flex-end;justify-content:center;padding:12px}
+#shareSheet.show{display:flex}
+.share-card{width:100%;max-width:480px;background:var(--surface,#15181d);color:var(--text,#eef0f3);border:1px solid var(--line,#2a2f37);border-radius:14px;padding:16px;display:grid;gap:10px}
+.share-title{font-family:var(--font-head,inherit);font-weight:700;font-size:1.3rem}
+.share-card textarea{width:100%;box-sizing:border-box;resize:none;font-size:.92rem;line-height:1.4}
+.share-actions{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+@media(min-width:700px){#shareSheet{align-items:center}}
+</style>
+<style id="swap-fault-ui">
+.field-status-name,.field-status-name *{-webkit-touch-callout:none;-webkit-user-select:none;user-select:none;-webkit-user-drag:none}
+.swap-badge{display:inline-flex;align-items:center;justify-content:center;margin:0 2px 0 4px;min-width:22px;height:22px;border-radius:50%;background:var(--amber,#ffb800);color:#1a1200;font-size:.85rem;font-weight:800;line-height:1;cursor:pointer;vertical-align:middle;font-style:normal}
+.absent-name.swapped-unused{background:#fde9b8;color:#5a3b00 !important;border:1px dashed rgba(90,59,0,.55)}
+.absent-name.swapped *{color:#5a3b00 !important}
+.drag-ghost{position:fixed;z-index:100001;pointer-events:none;transform:translate(-50%,-140%);background:var(--amber,#ffb800);color:#1a1200;font-family:var(--font-head,inherit);font-weight:800;font-size:1.1rem;padding:7px 14px;border-radius:999px;box-shadow:0 10px 26px rgba(0,0,0,.45)}
+body.person-dragging{cursor:grabbing}
+.drop-target{outline:3px solid var(--amber,#ffb800);outline-offset:3px;border-radius:8px;background:color-mix(in srgb,var(--amber,#ffb800) 38%,transparent) !important}
+.fleet-vehicle{-webkit-touch-callout:none;-webkit-user-select:none;user-select:none}
+.fleet-vehicle.faulty{background:repeating-linear-gradient(-45deg,var(--surface-2,#1c2026) 0 12px,color-mix(in srgb,var(--amber,#ffb800) 20%,var(--surface-2,#1c2026)) 12px 24px);border-color:var(--amber,#ffb800)}
+.fleet-vehicle.faulty::before{background:var(--amber,#ffb800)}
+.fleet-vehicle.faulty .vehicle-name{text-decoration:line-through;opacity:.8}
+.fleet-vehicle.faulty .vehicle-state{color:var(--amber-ink,#ffb800);font-weight:800}
+.fleet-vehicle.faulty .vehicle-icon{color:var(--amber-ink,#ffb800)}
+</style>
 </head>
 <body>
 <script>document.body.classList.add((new Date().getHours()>=7&&new Date().getHours()<19)?"shift-day":"shift-night");</script>
@@ -872,6 +898,19 @@ button.green{box-shadow:0 0 0 1px rgba(22,163,74,.3)}
   <div class="splash-tag">Оперативен систем · 193</div>
   <div class="loader"></div>
 </div>
+<div id="shareSheet" role="dialog" aria-modal="true" aria-label="Испрати во група" onclick="if(event.target===this)closeShareSheet()">
+  <div class="share-card">
+    <div class="share-title">Испрати во група</div>
+    <textarea id="shareText" rows="7" readonly></textarea>
+    <div class="share-actions">
+      <button type="button" class="green" onclick="shareVia('viber')">Viber</button>
+      <button type="button" class="blue" onclick="shareVia('telegram')">Telegram</button>
+      <button type="button" class="green" onclick="shareVia('whatsapp')">WhatsApp</button>
+      <button type="button" class="secondary" onclick="shareVia('copy')">Копирај текст</button>
+    </div>
+    <button type="button" class="secondary full" onclick="closeShareSheet()">Затвори</button>
+  </div>
+</div>
 <div id="toast"></div>
 <div id="offlineBanner">📡 Нема интернет — се прикажуваат последните зачувани податоци.</div>
 <header id="mainHeader"><svg class="header-art" viewBox="0 0 400 90" preserveAspectRatio="xMidYMax slice" aria-hidden="true" focusable="false"><path class="fl-a" d="M-14 90C-10.5 66.5 7.0 59.2 28.0 45.2C32.2 38.5 33.6 35.7 33.6 34.0C40.6 48.6 53.2 62.0 56 90ZM52 90C54.9 71.5 69.4 65.8 70.6 54.8C74.0 49.5 75.2 47.3 75.2 46.0C81.0 57.4 107.7 68.0 110 90ZM104 90C108.2 64.8 129.2 57.0 152.7 42.0C157.8 34.8 159.4 31.8 159.4 30.0C167.8 45.6 184.6 60.0 188 90ZM194 90C197.0 70.7 212.0 64.7 210.8 53.2C214.4 47.7 215.6 45.4 215.6 44.0C221.6 56.0 251.6 67.0 254 90ZM248 90C252.0 65.6 272.0 58.1 292.8 43.6C297.6 36.6 299.2 33.7 299.2 32.0C307.2 47.1 324.8 61.0 328 90ZM330 90C333.2 69.0 349.2 62.5 350.5 50.0C354.3 44.0 355.6 41.5 355.6 40.0C362.0 53.0 391.4 65.0 394 90ZM384 90C386.2 74.0 397.2 69.1 406.9 59.6C409.5 55.0 410.4 53.1 410.4 52.0C414.8 61.9 426.2 71.0 428 90Z"/><path class="fl-r" d="M14 90C16.8 74.0 30.8 69.1 31.9 59.6C35.3 55.0 36.4 53.1 36.4 52.0C42.0 61.9 67.8 71.0 70 90ZM70 90C73.3 70.7 89.8 64.7 109.6 53.2C113.6 47.7 114.9 45.4 114.9 44.0C121.5 56.0 133.4 67.0 136 90ZM138 90C140.4 76.6 152.4 72.4 154.3 64.4C157.2 60.6 158.2 59.0 158.2 58.0C163.0 66.3 184.1 74.0 186 90ZM204 90C207.6 69.8 225.6 63.6 245.8 51.6C250.1 45.8 251.5 43.4 251.5 42.0C258.7 54.5 273.1 66.0 276 90ZM274 90C276.7 74.9 290.2 70.2 291.3 61.2C294.5 56.9 295.6 55.1 295.6 54.0C301.0 63.4 325.8 72.0 328 90ZM326 90C329.1 72.4 344.6 66.9 363.2 56.4C366.9 51.4 368.2 49.3 368.2 48.0C374.4 58.9 385.5 69.0 388 90Z"/><path class="fl-k" d="M-8 90C-5.5 80.8 7.0 77.9 13.0 72.4C16.0 69.8 17.0 68.7 17.0 68.0C22.0 73.7 40.0 79.0 42 90ZM56 90C58.1 82.4 68.6 80.1 69.4 75.6C72.0 73.4 72.8 72.5 72.8 72.0C77.0 76.7 96.3 81.0 98 90ZM124 90C126.8 79.1 140.8 75.7 153.1 69.2C156.5 66.1 157.6 64.8 157.6 64.0C163.2 70.8 177.8 77.0 180 90ZM218 90C220.3 81.6 231.8 79.0 235.0 74.0C237.8 71.6 238.7 70.6 238.7 70.0C243.3 75.2 262.2 80.0 264 90ZM288 90C291.0 78.2 306.0 74.6 320.4 67.6C324.0 64.2 325.2 62.8 325.2 62.0C331.2 69.3 345.6 76.0 348 90ZM356 90C358.6 81.6 371.6 79.0 373.7 74.0C376.8 71.6 377.8 70.6 377.8 70.0C383.0 75.2 405.9 80.0 408 90Z"/></svg>
@@ -888,7 +927,7 @@ button.green{box-shadow:0 0 0 1px rgba(22,163,74,.3)}
   <div class="welcome" aria-label="Еден тим - Една мисија"><span class="w1">Еден тим</span><span class="w2">Една мисија</span></div>
 </header>
 <div id="syncStatus">Се поврзува...</div>
-<div id="alarmBanner"><div class="alarm-banner-title">Интервенција во тек</div><div id="alarmBannerList"></div><div class="alarm-banner-detail" id="alarmLocationLine">Место: <span id="alarmLocationText"></span></div><div class="alarm-banner-detail" id="alarmDetailsLine">Што гори / опис: <span id="alarmDetailsText"></span></div><iframe id="alarmMap" title="Мапа на интервенцијата" loading="lazy" referrerpolicy="no-referrer-when-downgrade" allowfullscreen></iframe><div class="note" style="color:#fecaca;margin-top:6px">📍 Локација на интервенцијата · <a id="alarmMapLink" href="#" target="_blank" rel="noopener" style="color:#fff;text-decoration:underline">Отвори во Google Maps</a></div></div>
+<div id="alarmBanner"><div class="alarm-banner-title">Интервенција во тек</div><div id="alarmBannerList"></div><button type="button" id="alarmShareBtn" class="alarm-share" onclick="shareAlarm()">Испрати во група</button><div class="alarm-banner-detail" id="alarmLocationLine">Место: <span id="alarmLocationText"></span></div><div class="alarm-banner-detail" id="alarmDetailsLine">Што гори / опис: <span id="alarmDetailsText"></span></div><iframe id="alarmMap" title="Мапа на интервенцијата" loading="lazy" referrerpolicy="no-referrer-when-downgrade" allowfullscreen></iframe><div class="note" style="color:#fecaca;margin-top:6px">📍 Локација на интервенцијата · <a id="alarmMapLink" href="#" target="_blank" rel="noopener" style="color:#fff;text-decoration:underline">Отвори во Google Maps</a></div></div>
 <div class="panel" id="currentDuty">
   <h2><span class="h2-title">Во моментов</span> <span class="now-badge">LIVE</span><span class="count-chips"><span class="count-chip called" title="Повикани од приправност"><b id="calledCountBadge">0</b><span>повикани</span></span><span class="count-chip field" title="Пожарникари на терен"><b id="fieldCountBadge">0</b><span>на терен</span></span></span></h2>
   <div id="currentContent">Се вчитува...</div>
@@ -898,7 +937,7 @@ button.green{box-shadow:0 0 0 1px rgba(22,163,74,.3)}
 <div class="panel" id="fleetPanel">
   <h2>Возен парк</h2>
   <div id="fleetList" class="fleet-list"><div class="fleet-empty">Сè уште нема внесени возила.</div></div>
-  <p class="note">Двоен клик или двоен допир на возило за означување дека е на терен. Повтори за враќање.</p>
+  <p class="note">Двоен допир на возило = на терен (повтори за враќање). Задржи возило = неисправно / повторно исправно.</p>
 </div>
 
 <div class="panel"><h2>Огласна табла</h2><div id="noticeBoard"></div></div>
@@ -1132,6 +1171,10 @@ let notices = [];
 let gallery = [];
 let vehicles = [];
 let vehicleStatuses = {};
+let vehicleFaults = {};            // возила означени како неисправни
+let swaps = [];                    // замени: {id,key,a,b,ta,tb,ts} — b дежура наместо a
+let personDrag = null;             // активно влечење на име (замена)
+const vehicleHoldTimers = {};
 let vehicleTapTimers = {};
 let vehicleStatusLocalTs = 0;
 let alarm = { active: false, location: "", details: "", interventions: [] };
@@ -1198,6 +1241,105 @@ function getPhone(name){
 // Имиња што се внесени во Ново Село не се бројат/прикажуваат како редовни во Струмица.
 function nsSet(n){return new Set(nsList(n).map(normName));}
 function mainTeam(n){const ns=nsSet(n);return (teams[n]||[]).filter(x=>!ns.has(normName(x)));}
+// ===== Замени помеѓу пожарникари од различни смени =====
+// Ден на дежурство = 07:00 → 07:00 (замената важи цел тој период).
+function dutyDayKey(ts){const d=new Date((ts||Date.now())-7*3600*1000);return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0');}
+function todaysSwaps(){const k=dutyDayKey();return (swaps||[]).filter(s=>s&&s.key===k);}
+function teamOfPerson(name){for(let n=1;n<=4;n++){if(mainTeam(n).some(x=>x===name))return n;}return 0;}
+function swapOutOf(n){const out=[];todaysSwaps().forEach(s=>{if(s.ta===n)out.push({name:s.a,swap:s,role:"a"});if(s.tb===n)out.push({name:s.b,swap:s,role:"b"});});return out;}
+function swapInTo(n){const out=[];todaysSwaps().forEach(s=>{if(s.ta===n)out.push({name:s.b,swap:s});if(s.tb===n)out.push({name:s.a,swap:s});});return out;}
+function absentHome(name){const t=teamOfPerson(name);return !!t&&(absences[t]||[]).includes(name);}
+function isSwapped(name){return todaysSwaps().some(s=>s.a===name||s.b===name);}
+function presentCount(n){
+  const absent=new Set(absences[n]||[]);
+  const out=new Set(swapOutOf(n).map(o=>o.name));
+  const base=mainTeam(n).filter(x=>!absent.has(x)&&!out.has(x)).length;
+  const inn=swapInTo(n).filter(i=>!absentHome(i.name)).length;
+  return base+inn;
+}
+function swapBadge(s){
+  const id=String(s.id).replace(/[^\w-]/g,"");
+  return `<span class="swap-badge" role="button" title="Замена: ${escapeHTML(s.a)} ↔ ${escapeHTML(s.b)}. Двајцата си ги разменија местата. Допри за откажување." onclick="cancelSwap('${id}')">↔</span>`;
+}
+function swapMutate(fn){
+  const keep=ts=>dutyDayKey(ts-10*86400000);
+  const prune=list=>list.filter(x=>x&&x.key&&x.key>=keep(Date.now()));
+  swaps=prune(fn((swaps||[]).slice()));
+  try{localStorage.setItem("tppeSwaps",JSON.stringify(swaps));}catch(e){}
+  updateCurrentDuty();
+  const ref=db.collection("appdata").doc("main");
+  db.runTransaction(async t=>{
+    const snap=await t.get(ref);
+    const cur=snap.exists&&Array.isArray((snap.data()||{}).swaps)?snap.data().swaps:[];
+    const next=prune(fn(cur.slice()));
+    if(snap.exists)t.update(ref,{swaps:next});else t.set(ref,{swaps:next});
+    return next;
+  }).then(next=>{swaps=next;try{localStorage.setItem("tppeSwaps",JSON.stringify(swaps));}catch(e){}updateCurrentDuty();})
+    .catch(err=>{console.warn("Swap sync:",err);ref.set({swaps},{merge:true}).catch(()=>{});
+      if(typeof showToast==="function")showToast("Заменета е запишана само на овој уред (нема врска).",true);});
+}
+function trySwap(bName,aName){
+  const toast=(m,e)=>{if(typeof showToast==="function")showToast(m,e);else alert(m);};
+  const ta=teamOfPerson(aName),tb=teamOfPerson(bName);
+  if(!ta||!tb){toast("Замена е можна само помеѓу пожарникари од Струмица.",true);return;}
+  if(ta===tb){toast("Замената е само помеѓу пожарникари од различни смени.",true);return;}
+  if(isSwapped(aName)||isSwapped(bName)){toast("Еден од нив веќе има замена. Прво откажи ја (допир на ↔).",true);return;}
+  if(!confirm(bName+" (смена "+tb+") и "+aName+" (смена "+ta+") си ги разменуваат местата.\nВажи до 07:00 утре.\n\nПотврди?"))return;
+  const sw={id:"sw_"+Date.now()+"_"+Math.random().toString(36).slice(2,7),key:dutyDayKey(),a:aName,b:bName,ta,tb,ts:Date.now()};
+  swapMutate(list=>list.filter(x=>x.id!==sw.id).concat([sw]));
+  toast("✓ Замена: "+bName+" ↔ "+aName);
+}
+function cancelSwap(id){
+  if(!confirm("Откажи ја заменета?"))return;
+  swapMutate(list=>list.filter(x=>x.id!==id));
+  if(typeof showToast==="function")showToast("✓ Заменета е откажана");
+}
+// Влечење: задржи име, па повлечи врз името што се заменува. Пуштање без движење = „повикан“.
+function positionGhost(x,y){if(personDrag&&personDrag.ghost){personDrag.ghost.style.left=x+"px";personDrag.ghost.style.top=y+"px";}}
+function beginPersonDrag(name,x,y){
+  if(personDrag)return;
+  personDrag={name,x0:x,y0:y,moved:false,target:null,ghost:null};
+  const g=document.createElement("div");g.className="drag-ghost";g.textContent=name;document.body.appendChild(g);
+  personDrag.ghost=g;positionGhost(x,y);
+  document.body.classList.add("person-dragging");
+  try{if(navigator.vibrate)navigator.vibrate(25);}catch(e){}
+  document.addEventListener("pointermove",onPersonDragMove,true);
+  document.addEventListener("pointerup",onPersonDragEnd,true);
+  document.addEventListener("pointercancel",onPersonDragCancel,true);
+  document.addEventListener("touchmove",blockTouchScroll,{passive:false,capture:true});
+}
+function blockTouchScroll(e){if(personDrag&&e.cancelable)e.preventDefault();}
+function onPersonDragMove(e){
+  if(!personDrag)return;
+  positionGhost(e.clientX,e.clientY);
+  if(Math.hypot(e.clientX-personDrag.x0,e.clientY-personDrag.y0)>14)personDrag.moved=true;
+  document.querySelectorAll(".drop-target").forEach(el=>el.classList.remove("drop-target"));
+  personDrag.target=null;
+  const el=document.elementFromPoint(e.clientX,e.clientY);
+  const t=el&&el.closest?el.closest("[data-person]"):null;
+  if(t&&t.dataset.person&&t.dataset.person!==personDrag.name){t.classList.add("drop-target");personDrag.target=t.dataset.person;}
+}
+function endPersonDrag(){
+  const d=personDrag;personDrag=null;
+  document.removeEventListener("pointermove",onPersonDragMove,true);
+  document.removeEventListener("pointerup",onPersonDragEnd,true);
+  document.removeEventListener("pointercancel",onPersonDragCancel,true);
+  document.removeEventListener("touchmove",blockTouchScroll,{capture:true});
+  document.querySelectorAll(".drop-target").forEach(el=>el.classList.remove("drop-target"));
+  document.querySelectorAll(".drag-ghost").forEach(el=>el.remove());
+  document.body.classList.remove("person-dragging");
+  if(d){delete fieldHoldTimers[d.name];window._suppressNameClickUntil=Date.now()+450;}
+  return d;
+}
+function onPersonDragEnd(e){
+  const d=endPersonDrag();if(!d)return;
+  if(d.moved&&d.target){trySwap(d.name,d.target);}
+  else if(!d.moved){toggleCalledStatus(d.name);}
+  else if(typeof showToast==="function"){showToast("Замената е откажана. Пушти врз име на пожарникар.",true);}
+  updateCurrentDuty();
+}
+function onPersonDragCancel(){endPersonDrag();updateCurrentDuty();}
+document.addEventListener("contextmenu",e=>{if(e.target&&e.target.closest&&e.target.closest(".field-status-name,.fleet-vehicle"))e.preventDefault();});
 function nameSpan(name){
   const tel=getPhone(name);
   const safe=JSON.stringify(name).replace(/</g,'\\u003c');
@@ -1206,8 +1348,8 @@ function nameSpan(name){
   let cls='field-status-name';
   if(onField) cls+=' on-field';
   else if(isCalled) cls+=' called';
-  const label=tel?`<a href="tel:${tel.replace(/\s+/g,'')}" onclick='return fieldNameTap(event,${safe},${JSON.stringify(tel).replace(/</g,'\\u003c')})' style="color:inherit;text-decoration:underline">${escapeHTML(name)}</a>`:`${escapeHTML(name)}`;
-  return `<span class="${cls}" onclick='fieldNameTap(event,${safe},${tel?JSON.stringify(tel).replace(/</g,'\\u003c'):"null"})' onpointerdown='fieldNameHoldStart(event,${safe})' onpointerup='fieldNameHoldEnd(event,${safe})' onpointerleave='fieldNameHoldEnd(event,${safe})' onpointercancel='fieldNameHoldEnd(event,${safe})'>${label}</span>`;
+  const label=tel?`<a href="tel:${tel.replace(/\s+/g,'')}" draggable="false" onclick='return fieldNameTap(event,${safe},${JSON.stringify(tel).replace(/</g,'\\u003c')})' style="color:inherit;text-decoration:underline">${escapeHTML(name)}</a>`:`${escapeHTML(name)}`;
+  return `<span class="${cls}" data-person="${escapeHTML(name)}" draggable="false" onclick='fieldNameTap(event,${safe},${tel?JSON.stringify(tel).replace(/</g,'\\u003c'):"null"})' onpointerdown='fieldNameHoldStart(event,${safe})' onpointerup='fieldNameHoldEnd(event,${safe})' onpointerleave='fieldNameHoldEnd(event,${safe})' onpointercancel='fieldNameHoldEnd(event,${safe})'>${label}</span>`;
 }
 function nsList(n){return (novoSelo&&novoSelo[n])||[];}
 function nsNames(n){
@@ -1217,12 +1359,19 @@ function nsNames(n){
 }
 function names(n){
   // Трепка = на терен; бело = повикан од приправност.
-  // Отсутните остануваат видливи под присутните, со светло зелена позадина (не се бројат).
+  // Отсутните и заменетите остануваат видливи под присутните; заменикот се додава со ↔.
   const absent=new Set(absences[n]||[]);
   const team=mainTeam(n);
-  const main=team.filter(name=>!absent.has(name)).map(nameSpan).join(" • ");
-  const gone=team.filter(name=>absent.has(name));
-  const goneHtml=gone.length?`<div class="absent-line">${gone.map(name=>`<span class="absent-name">${nameSpan(name)}</span>`).join("")}</div>`:"";
+  const outs=swapOutOf(n),outNames=new Set(outs.map(o=>o.name));
+  const present=team.filter(name=>!absent.has(name)&&!outNames.has(name)).map(nameSpan);
+  const ins=swapInTo(n).filter(i=>!absentHome(i.name)).map(i=>nameSpan(i.name)+swapBadge(i.swap));
+  const main=present.concat(ins).join(" • ");
+  const gone=team.filter(name=>absent.has(name)&&!outNames.has(name));
+  const goneHtml=gone.length?`<div class="absent-line">${gone.map(name=>{
+    const o=outs.find(x=>x.name===name);
+    const sw=o&&!absent.has(name);
+    const title=sw?(o.role==="a"?"Заменет/а од "+o.swap.b:"Денес дежура во смена "+o.swap.ta+" (замена за "+o.swap.a+")"):"";
+    return `<span class="absent-name${sw?" swapped":""}"${title?` title="${escapeHTML(title)}"`:""}>${nameSpan(name)}</span>`;}).join("")}</div>`:"";
   const ns=nsNames(n);
   if(!main && !ns && !gone.length) return '<span style="color:#94a3b8">Нема присутни членови</span>';
   return (main||'<span style="color:#94a3b8">Нема присутни членови во Струмица</span>')+ns+goneHtml;
@@ -1230,6 +1379,7 @@ function names(n){
 // Двоен клик/допир → на терен (трепка). Задржување → повикан (бела). Единечен допир со тел. → повик.
 function fieldNameTap(event,name,tel){
   if(event){event.preventDefault();event.stopPropagation();}
+  if(window._suppressNameClickUntil&&Date.now()<window._suppressNameClickUntil)return false;
   if(fieldHoldTimers[name] && fieldHoldTimers[name].triggered){
     delete fieldHoldTimers[name];
     return false;
@@ -1247,11 +1397,12 @@ function fieldNameTap(event,name,tel){
 }
 function fieldNameHoldStart(event,name){
   if(event && event.button!=null && event.button!==0) return;
+  const px=event?event.clientX:0,py=event?event.clientY:0;
   if(fieldHoldTimers[name]){clearTimeout(fieldHoldTimers[name].timer);}
   fieldHoldTimers[name]={triggered:false,timer:setTimeout(()=>{
     if(fieldHoldTimers[name]) fieldHoldTimers[name].triggered=true;
     if(fieldTapTimers[name]){clearTimeout(fieldTapTimers[name]);delete fieldTapTimers[name];}
-    toggleCalledStatus(name);
+    beginPersonDrag(name,px,py);   // задржување: влечи за замена; пушти на место = повикан
   },550)};
 }
 function fieldNameHoldEnd(event,name){
@@ -1360,7 +1511,7 @@ function updateAlarmUI(){
           const id=JSON.stringify(String(it.interventionId||"")).replace(/</g,"\u003c");
           return `<div style="display:flex;align-items:flex-start;gap:8px;margin:8px 0;padding:8px 10px;border:1px solid #475569;border-radius:10px;background:rgba(15,23,42,.35)">
             <div style="flex:1;line-height:1.35"><b>${i+1}.</b> ${escapeHTML(it.location||"—")}<br><span style="opacity:.9">${escapeHTML(it.details||"—")}</span></div>
-            <button type="button" class="secondary" style="min-height:36px;padding:6px 10px;font-size:.85rem;white-space:nowrap" onclick='endOneIntervention(${id})'>Заврши</button>
+            <div style="display:flex;flex-direction:column;gap:6px"><button type="button" class="secondary" style="min-height:36px;padding:6px 10px;font-size:.85rem;white-space:nowrap" onclick='shareIntervention(${id})'>Сподели</button><button type="button" class="secondary" style="min-height:36px;padding:6px 10px;font-size:.85rem;white-space:nowrap" onclick='endOneIntervention(${id})'>Заврши</button></div>
           </div>`;
         }).join("");
     }
@@ -1386,15 +1537,46 @@ function updateAlarmUI(){
 function renderFleet(){
   const host=document.getElementById("fleetList");if(!host)return;
   if(!vehicles.length){host.innerHTML='<div class="fleet-empty">Нема внесени возила. Администратор може да ги додаде во ⚙️ Уреди состав / возен парк / броеви.</div>';return;}
-  host.innerHTML=vehicles.map((name,i)=>{const active=!!vehicleStatuses[name];const safe=JSON.stringify(name).replace(/</g,'\\u003c');return `<div class="fleet-vehicle ${active?'on-field':''}" role="button" tabindex="0" data-vehicle="${escapeHTML(name)}" onclick='vehicleTap(event,${safe})' onkeydown='if(event.key==="Enter"||event.key===" "){event.preventDefault();vehicleTap(event,${safe})}'><span class="vehicle-icon">${ICON_TRUCK}</span><span><span class="vehicle-name">${escapeHTML(name)}</span><span class="vehicle-state">${active?'🔴 НА ТЕРЕН':'Подготвено / во база'}</span></span></div>`;}).join("");
+  host.innerHTML=vehicles.map((name,i)=>{const faulty=!!vehicleFaults[name];const active=!faulty&&!!vehicleStatuses[name];const safe=JSON.stringify(name).replace(/</g,'\\u003c');return `<div class="fleet-vehicle ${active?'on-field':''}${faulty?' faulty':''}" role="button" tabindex="0" data-vehicle="${escapeHTML(name)}" onpointerdown='vehicleHoldStart(event,${safe})' onpointerup='vehicleHoldEnd(event,${safe})' onpointerleave='vehicleHoldEnd(event,${safe})' onpointercancel='vehicleHoldEnd(event,${safe})' onclick='vehicleTap(event,${safe})' onkeydown='if(event.key==="Enter"||event.key===" "){event.preventDefault();vehicleTap(event,${safe})}'><span class="vehicle-icon">${ICON_TRUCK}</span><span><span class="vehicle-name">${escapeHTML(name)}</span><span class="vehicle-state">${faulty?'Неисправно':active?'🔴 НА ТЕРЕН':'Подготвено / во база'}</span></span></div>`;}).join("");
+}
+function vehicleHoldStart(event,name){
+  if(event&&event.button!=null&&event.button!==0)return;
+  if(vehicleHoldTimers[name])clearTimeout(vehicleHoldTimers[name].timer);
+  vehicleHoldTimers[name]={at:0,timer:setTimeout(()=>{
+    if(vehicleHoldTimers[name])vehicleHoldTimers[name].at=Date.now();
+    if(vehicleTapTimers[name]){clearTimeout(vehicleTapTimers[name]);delete vehicleTapTimers[name];}
+    try{if(navigator.vibrate)navigator.vibrate(30);}catch(e){}
+    toggleVehicleFault(name);
+  },650)};
+}
+function vehicleHoldEnd(event,name){
+  const h=vehicleHoldTimers[name];
+  if(h&&!h.at){clearTimeout(h.timer);delete vehicleHoldTimers[name];}
+}
+function toggleVehicleFault(name){
+  const next=!vehicleFaults[name];
+  if(next){vehicleFaults[name]=true;delete vehicleStatuses[name];}else delete vehicleFaults[name];
+  vehicleStatusLocalTs=Date.now();renderFleet();
+  try{localStorage.setItem('tppeVehicleStatuses',JSON.stringify({statuses:vehicleStatuses,faulty:vehicleFaults,updatedAt:vehicleStatusLocalTs}));}catch(e){}
+  const ref=db.collection('appdata').doc('vehicleStatuses');
+  db.runTransaction(async t=>{const snap=await t.get(ref);const data=snap.exists?(snap.data()||{}):{};const statuses=data.statuses||{};const faulty=data.faulty||{};
+    if(next){faulty[name]=true;delete statuses[name];}else delete faulty[name];
+    t.set(ref,{statuses,faulty,updatedAt:Date.now()});}).catch(err=>{console.warn('Vehicle fault sync:',err);if(typeof showToast==='function')showToast('Неуспешна синхронизација на статусот на возилото.',true);});
+  if(typeof showToast==='function')showToast(next?('🔧 '+name+' — означено како НЕИСПРАВНО'):('✓ '+name+' — повторно исправно'));
 }
 function vehicleTap(event,name){
   if(event){event.preventDefault();event.stopPropagation();}
+  const h=vehicleHoldTimers[name];
+  if(h&&h.at&&Date.now()-h.at<700){delete vehicleHoldTimers[name];return;}
   if(vehicleTapTimers[name]){clearTimeout(vehicleTapTimers[name]);delete vehicleTapTimers[name];toggleVehicleStatus(name);return;}
   vehicleTapTimers[name]=setTimeout(()=>{delete vehicleTapTimers[name];},360);
 }
 function toggleVehicleStatus(name){
   const next=!vehicleStatuses[name];
+  if(next && vehicleFaults[name]){
+    if(typeof showToast==='function') showToast('Возилото е неисправно. Задржи го за да го вратиш како исправно.',true);
+    return;
+  }
   if(next && !(alarm && alarm.active)){
     if(typeof showToast==='function') showToast('Означување возило „на терен“ е дозволено само додека е активен алармот.',true);
     return;
@@ -1403,11 +1585,12 @@ function toggleVehicleStatus(name){
   vehicleStatusLocalTs=Date.now();renderFleet();
   const prim=primaryIntervention();
   if(alarm&&alarm.active&&prim&&prim.interventionId) db.collection("dailyActivityEvents").add({date:localISODate(new Date(prim.startedAt||Date.now())),kind:"vehicle",name,active:!!next,interventionId:prim.interventionId,ts:Date.now()}).catch(err=>console.warn("Daily vehicle history:",err));
-  try{localStorage.setItem('tppeVehicleStatuses',JSON.stringify({statuses:vehicleStatuses,updatedAt:vehicleStatusLocalTs}));}catch(e){}
+  try{localStorage.setItem('tppeVehicleStatuses',JSON.stringify({statuses:vehicleStatuses,faulty:vehicleFaults,updatedAt:vehicleStatusLocalTs}));}catch(e){}
   const ref=db.collection('appdata').doc('vehicleStatuses');
-  db.runTransaction(async t=>{const snap=await t.get(ref);const data=snap.exists?(snap.data()||{}):{};const statuses=data.statuses||{};if(next)statuses[name]=true;else delete statuses[name];t.set(ref,{statuses,updatedAt:Date.now()});}).catch(err=>{console.warn('Vehicle status sync:',err);if(typeof showToast==='function')showToast('Неуспешна синхронизација на статусот на возилото.',true);});
+  db.runTransaction(async t=>{const snap=await t.get(ref);const data=snap.exists?(snap.data()||{}):{};const statuses=data.statuses||{};const faulty=data.faulty||{};if(next)statuses[name]=true;else delete statuses[name];t.set(ref,{statuses,faulty,updatedAt:Date.now()});}).catch(err=>{console.warn('Vehicle status sync:',err);if(typeof showToast==='function')showToast('Неуспешна синхронизација на статусот на возилото.',true);});
 }
 function updateCurrentDuty(){
+  if(personDrag)return;
   const fieldCount=Object.values(fieldStatuses||{}).filter(Boolean).length;
   const calledCount=Object.values(calledStatuses||{}).filter(Boolean).length;
   const countBadge=document.getElementById("fieldCountBadge");if(countBadge)countBadge.textContent=String(fieldCount);
@@ -1433,28 +1616,27 @@ function updateCurrentDuty(){
 
   function shiftCountLabel(n){
     const total=mainTeam(n).length;
-    const gone=new Set(absences[n]||[]);
-    const present=mainTeam(n).filter(x=>!gone.has(x)).length;
+    const present=presentCount(n);
     return `<span class="shift-count" title="Присутни / вкупно">${present}/${total}</span>`;
   }
   document.getElementById("currentContent").innerHTML=
     `<div class="shift duty-card team-${slot.duty}" data-n="${slot.duty}">
-      <h3>${shield(slot.duty)} Дежурна — Смена ${slot.duty} ${shiftCountLabel(slot.duty)}</h3>
+      <h3>${shield(slot.duty)} Дежурна ${shiftCountLabel(slot.duty)}</h3>
       <p style="margin:6px 0 2px;color:#94a3b8;font-size:.85rem">${periodLabel}</p>
       <div class="names duty-names">${names(slot.duty)}</div>
     </div>
     <div class="shift team-${slot.standby}" data-n="${slot.standby}" style="margin-top:8px">
-      <h3>${shield(slot.standby)} Приправна — Смена ${slot.standby} ${shiftCountLabel(slot.standby)}</h3>
+      <h3>${shield(slot.standby)} Приправна ${shiftCountLabel(slot.standby)}</h3>
       <p style="margin:4px 0;color:#94a3b8;font-size:.85rem">${standbyFor}</p>
       <div class="names">${names(slot.standby)}</div>
     </div>
     <div class="shift team-${slot.next}" data-n="${slot.next}" style="margin-top:8px">
-      <h3>${shield(slot.next)} Наредна — Смена ${slot.next} ${shiftCountLabel(slot.next)}</h3>
+      <h3>${shield(slot.next)} Наредна ${shiftCountLabel(slot.next)}</h3>
       <p style="margin:4px 0;color:#94a3b8;font-size:.85rem">${nextFor}</p>
       <div class="names">${names(slot.next)}</div>
     </div>
     <div class="shift team-${slot.free}" data-n="${slot.free}" style="margin-top:8px">
-      <h3>${shield(slot.free)} Слободна — Смена ${slot.free} ${shiftCountLabel(slot.free)}</h3>
+      <h3>${shield(slot.free)} Слободна ${shiftCountLabel(slot.free)}</h3>
       <div class="names">${names(slot.free)}</div>
     </div>
     <p class="field-status-hint">Двоен клик/допир: трепка = НА ТЕРЕН · Задржи клик: бело = ПОВИКАН од приправност.</p>
@@ -1479,7 +1661,7 @@ function renderNotices(admin){
       const del=admin?`<button class="notice-del" onclick="deleteNotice('${n.id}')" title="Избриши">Избриши</button>`:"";
       const teamClass=n.colorTeam?` team-${Number(n.colorTeam)}`:"";
       const teamLabel=n.colorTeam?` · Смена ${Number(n.colorTeam)}`:"";
-      return `<div class="notice${teamClass}">${del}<div class="notice-meta">${escapeNotice(n.date||"")}${teamLabel}</div><div class="notice-text">${escapeNotice(n.text||"")}</div></div>`;
+      return `<div class="notice${teamClass}">${del}<div class="notice-meta">${escapeNotice(n.date||"")}${teamLabel}</div><div class="notice-text">${escapeNotice(n.text||"")}</div><button type="button" class="notice-share" onclick="shareNotice('${n.id}')">Сподели во група</button></div>`;
     }).join("");
   }
 
@@ -1551,7 +1733,7 @@ function moveAbsence(name,fromTeam,markAbsent,toTeam){
   db.collection("dailyActivityEvents").add({date:localISODate(),kind:"absence",name,active:!!markAbsent,team:source,ts:Date.now()}).catch(err=>console.warn("Daily absence history:",err));
   render(window.IS_ADMIN);
   updateCurrentDuty();
-  try{localStorage.setItem("tppeCache",JSON.stringify({teams,novoSelo,absences,phones,servicePhones,notices,gallery,vehicles,alarm}))}catch(e){}
+  try{localStorage.setItem("tppeCache",JSON.stringify({teams,novoSelo,swaps,absences,phones,servicePhones,notices,gallery,vehicles,alarm}))}catch(e){}
   saveAbsencesToCloud();
 }
 let absenceSaveQueue=Promise.resolve();
@@ -1605,6 +1787,7 @@ function applyData(data){
   checkIncomingAlerts(data);
   if(data.teams) teams=data.teams;
   if(data.novoSelo) novoSelo={1:[],2:[],3:[],4:[],...data.novoSelo};
+  if(Array.isArray(data.swaps)) swaps=data.swaps;
   if(data.absences) absences={1:[],2:[],3:[],4:[],...data.absences};
   if(data.phones) phones=data.phones;
   if(data.servicePhones) servicePhones=data.servicePhones;
@@ -1613,7 +1796,7 @@ function applyData(data){
   if(Array.isArray(data.vehicles)) vehicles=data.vehicles;
   if(data.alarm) alarm=normalizeAlarm(data.alarm); else alarm={active:false,location:"",details:"",interventions:[]};
   if(data.adminPin){ setAdminPin(data.adminPin); }
-  try{localStorage.setItem("tppeCache",JSON.stringify({teams,novoSelo,absences,phones,servicePhones,notices,gallery,vehicles,alarm}))}catch(e){}
+  try{localStorage.setItem("tppeCache",JSON.stringify({teams,novoSelo,swaps,absences,phones,servicePhones,notices,gallery,vehicles,alarm}))}catch(e){}
   render(window.IS_ADMIN);
   updateCurrentDuty();
 }
@@ -1651,7 +1834,7 @@ function requirePin(){
   if(!unlocked){document.getElementById("pinGate").style.display="flex";setTimeout(()=>{const pi=document.getElementById("pinInput");if(pi)pi.focus();},50);return false;}
   return true;
 }
-function payload(){return {teams,novoSelo,absences,phones,servicePhones,notices,gallery,vehicles,alarm,adminPin:getAdminPin(),updatedAt:Date.now()};}
+function payload(){return {teams,novoSelo,swaps,absences,phones,servicePhones,notices,gallery,vehicles,alarm,adminPin:getAdminPin(),updatedAt:Date.now()};}
 function saveToCloud(skipPin=false){
   if(!skipPin && !requirePin()) return;
   document.getElementById("syncStatus").textContent="Се зачувува...";
@@ -1675,6 +1858,60 @@ function logInterventionSnapshot(interventionId,startedAt,ts,withAbsences){
   Object.keys(vehicleStatuses||{}).forEach(name=>{if(vehicleStatuses[name])add({kind:"vehicle",name});});
   if(withAbsences)[1,2,3,4].forEach(t=>(absences[t]||[]).forEach(name=>db.collection("dailyActivityEvents").add({date,kind:"absence",name,active:true,team:t,ts}).catch(err=>console.warn("Daily absence snapshot:",err))));
 }
+// ===== Испраќање во група (Viber / Telegram / WhatsApp) =====
+// Без сервер: користи го менито за споделување на телефонот; на компјутер нуди директни врски.
+function interventionShareLines(it,index,total){
+  const t=it.startedAt?new Date(it.startedAt).toLocaleTimeString("mk-MK",{hour:"2-digit",minute:"2-digit"}):"";
+  const q=encodeURIComponent((it.location||"")+", Strumica, North Macedonia");
+  const head=total>1?("Интервенција "+(index+1)+":"):"";
+  return [head,
+    "Место: "+(it.location||"—"),
+    "Што гори: "+(it.details||"—"),
+    (it.dutyTeam?"Дежурна смена: "+it.dutyTeam:""),
+    (t?"Време: "+t:""),
+    "Мапа: https://www.google.com/maps/search/?api=1&query="+q].filter(Boolean).join("\n");
+}
+function buildAlarmShareText(items){
+  const list=(items||[]).filter(Boolean);
+  if(!list.length) return "";
+  return "🚨 ИНТЕРВЕНЦИЈА — ТППЕ Струмица\n\n"+list.map((it,i)=>interventionShareLines(it,i,list.length)).join("\n\n");
+}
+function shareAlarm(){shareText(buildAlarmShareText(normalizeAlarm(alarm).interventions),"Интервенција — ТППЕ Струмица");}
+function shareIntervention(id){
+  const it=(normalizeAlarm(alarm).interventions||[]).find(x=>String(x.interventionId)===String(id));
+  if(it) shareText(buildAlarmShareText([it]),"Интервенција — ТППЕ Струмица");
+}
+function shareNotice(id){
+  const n=(notices||[]).find(x=>String(x.id)===String(id));
+  if(!n) return;
+  shareText("📢 ТППЕ Струмица — соопштение\n\n"+(n.text||"")+(n.date?"\n("+n.date+")":""),"Соопштение — ТППЕ Струмица");
+}
+function shareText(text,title){
+  if(!text){return;}
+  if(navigator.share){
+    navigator.share({title,text}).catch(err=>{if(!err||err.name!=="AbortError")openShareSheet(text);});
+    return;
+  }
+  openShareSheet(text);
+}
+function openShareSheet(text){
+  const sh=document.getElementById("shareSheet"),ta=document.getElementById("shareText");
+  if(!sh||!ta){alert(text);return;}
+  ta.value=text;sh.classList.add("show");
+}
+function closeShareSheet(){const sh=document.getElementById("shareSheet");if(sh)sh.classList.remove("show");}
+function shareVia(kind){
+  const ta=document.getElementById("shareText");
+  const text=(ta||{}).value||"";
+  const enc=encodeURIComponent(text);
+  if(kind==="viber"){window.location.href="viber://forward?text="+enc;return;}
+  if(kind==="telegram"){window.open("https://t.me/share/url?url="+encodeURIComponent(" ")+"&text="+enc,"_blank","noopener");return;}
+  if(kind==="whatsapp"){window.open("https://wa.me/?text="+enc,"_blank","noopener");return;}
+  const done=()=>{if(typeof showToast==="function")showToast("✓ Текстот е копиран. Залепи го во групата.");closeShareSheet();};
+  const legacy=()=>{ta.removeAttribute("readonly");ta.select();try{document.execCommand("copy");}catch(e){}ta.setAttribute("readonly","");done();};
+  if(navigator.clipboard&&navigator.clipboard.writeText){navigator.clipboard.writeText(text).then(done).catch(legacy);}else legacy();
+}
+document.addEventListener("keydown",e=>{if(e.key==="Escape")closeShareSheet();});
 function startOrAddAlarm(){
   const location=(document.getElementById("alarmLocationInput").value||"").trim();
   const details=(document.getElementById("alarmDetailsInput").value||"").trim();
@@ -1859,8 +2096,9 @@ db.collection('appdata').doc('fieldStatuses').onSnapshot(snap=>{
   try{localStorage.setItem('tppeFieldStatuses',JSON.stringify({statuses:fieldStatuses,called:calledStatuses,updatedAt:fieldStatusesLocalTs}));}catch(e){}
   render(window.IS_ADMIN);updateCurrentDuty();
 },err=>console.warn('Field status sync:',err));
-try{const cachedVehicles=JSON.parse(localStorage.getItem('tppeVehicleStatuses')||'{}');vehicleStatuses=cachedVehicles.statuses||{};vehicleStatusLocalTs=cachedVehicles.updatedAt||0;}catch(e){vehicleStatuses={};}
-db.collection('appdata').doc('vehicleStatuses').onSnapshot(snap=>{const data=snap.exists?(snap.data()||{}):{};const ts=data.updatedAt||0;if(ts&&ts<vehicleStatusLocalTs)return;vehicleStatuses=data.statuses||{};if(ts)vehicleStatusLocalTs=ts;try{localStorage.setItem('tppeVehicleStatuses',JSON.stringify({statuses:vehicleStatuses,updatedAt:vehicleStatusLocalTs}));}catch(e){}renderFleet();},err=>console.warn('Vehicle status listener:',err));
+try{const cs=JSON.parse(localStorage.getItem('tppeSwaps')||'[]');if(Array.isArray(cs)&&!swaps.length)swaps=cs;}catch(e){}
+try{const cachedVehicles=JSON.parse(localStorage.getItem('tppeVehicleStatuses')||'{}');vehicleStatuses=cachedVehicles.statuses||{};vehicleFaults=cachedVehicles.faulty||{};vehicleStatusLocalTs=cachedVehicles.updatedAt||0;}catch(e){vehicleStatuses={};vehicleFaults={};}
+db.collection('appdata').doc('vehicleStatuses').onSnapshot(snap=>{const data=snap.exists?(snap.data()||{}):{};const ts=data.updatedAt||0;if(ts&&ts<vehicleStatusLocalTs)return;vehicleStatuses=data.statuses||{};vehicleFaults=data.faulty||{};if(ts)vehicleStatusLocalTs=ts;try{localStorage.setItem('tppeVehicleStatuses',JSON.stringify({statuses:vehicleStatuses,faulty:vehicleFaults,updatedAt:vehicleStatusLocalTs}));}catch(e){}renderFleet();},err=>console.warn('Vehicle status listener:',err));
 function hideSplash(){const s=document.getElementById("splash");if(s){s.classList.add("hide");setTimeout(()=>s.remove(),500)}}
 window.addEventListener("load",()=>setTimeout(hideSplash,1900),{once:true});
 setTimeout(hideSplash,2400);
