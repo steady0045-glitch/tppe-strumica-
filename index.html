@@ -884,6 +884,13 @@ body.person-dragging{cursor:grabbing}
 .fleet-vehicle.faulty .vehicle-state{color:var(--amber-ink,#ffb800);font-weight:800}
 .fleet-vehicle.faulty .vehicle-icon{color:var(--amber-ink,#ffb800)}
 </style>
+<style id="absent-mode-ui">
+.absent-mode-bar{display:flex;justify-content:flex-end;margin:8px 0 0}
+.absent-mode-btn{border:1px solid #14532d;background:transparent;color:inherit;font:inherit;font-weight:700;width:44px;height:44px;padding:0;font-size:1.25rem;line-height:1;border-radius:50%;cursor:pointer;opacity:.75}
+.absent-mode-btn.on{background:#bbf7d0;color:#14532d;border-color:#14532d;opacity:1}
+.absent-mode-hint{font-size:.9rem;opacity:.85;flex:1 1 200px}
+body.absent-mode #currentDuty{outline:3px solid #4ade80;outline-offset:2px;border-radius:12px}
+</style>
 </head>
 <body>
 <script>document.body.classList.add((new Date().getHours()>=7&&new Date().getHours()<19)?"shift-day":"shift-night");</script>
@@ -940,6 +947,7 @@ body.person-dragging{cursor:grabbing}
   <h2><span class="h2-title">Во моментов</span> <span class="now-badge">LIVE</span><span class="count-chips"><span class="count-chip called" title="Повикани од приправност"><b id="calledCountBadge">0</b><span>повикани</span></span><span class="count-chip field" title="Пожарникари на терен"><b id="fieldCountBadge">0</b><span>на терен</span></span></span></h2>
   <div id="currentContent">Се вчитува...</div>
   <div class="live-time" id="liveClock"></div>
+  <div class="absent-mode-bar"><button type="button" id="absentModeBtn" class="absent-mode-btn" onclick="toggleAbsentMode()" aria-pressed="false" aria-label="Режим отсутни" title="Отсутни">⛔</button></div>
 </div>
 
 <div class="panel" id="fleetPanel">
@@ -995,19 +1003,6 @@ body.person-dragging{cursor:grabbing}
   <p class="note" id="phonePanelHint">Кликни на насловот за да се отвори / затвори именик.</p>
 </div>
 
-<div class="panel">
-  <h2 class="teams-toggle" id="teamsToggle" onclick="toggleTeams()">
-    <span><svg class="helmet-icon" viewBox="0 0 32 32" width="28" height="28" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
-      <circle cx="11" cy="10" r="4" fill="none" stroke="#38bdf8" stroke-width="2.2"/>
-      <circle cx="22" cy="11" r="3.3" fill="none" stroke="#60a5fa" stroke-width="2"/>
-      <path d="M3.5 25c.5-5 3.2-7.5 7.5-7.5s7 2.5 7.5 7.5" fill="none" stroke="#38bdf8" stroke-width="2.2" stroke-linecap="round"/>
-      <path d="M18 19c1-.9 2.2-1.4 4-1.4 3.6 0 5.7 2.2 6 6.4" fill="none" stroke="#60a5fa" stroke-width="2.1" stroke-linecap="round"/>
-    </svg> <span>Состав на смени</span></span>
-    <span class="chevron">▼</span>
-  </h2>
-  <div id="teams"></div>
-  <p class="note">Кликни на насловот за да се отвори / затвори составот.</p>
-</div>
 <div class="panel">
   <h2>Ново соопштение</h2>
   <textarea id="newNoticeText" placeholder="Внеси информација за огласната табла..."></textarea>
@@ -1397,8 +1392,21 @@ function names(n){
   return (main||'<span style="color:#94a3b8">Нема присутни членови во Струмица</span>')+ns+goneHtml;
 }
 // Двоен клик/допир → на терен (трепка). Задржување → повикан (бела). Единечен допир со тел. → повик.
+let absentMode=false;
+function toggleAbsentMode(force){
+  absentMode=typeof force==="boolean"?force:!absentMode;
+  document.body.classList.toggle("absent-mode",absentMode);
+  const b=document.getElementById("absentModeBtn");
+  if(b){b.classList.toggle("on",absentMode);b.setAttribute("aria-pressed",String(absentMode));}
+}
+function absentTap(name){
+  const t=teamOfPerson(name);
+  if(!t){if(typeof showToast==="function")showToast("Отсуство се означува само за пожарникари од Струмица.",true);return;}
+  moveAbsence(name,t,!(absences[t]||[]).includes(name));
+}
 function fieldNameTap(event,name,tel){
   if(event){event.preventDefault();event.stopPropagation();}
+  if(absentMode){absentTap(name);return false;}
   if(window._suppressNameClickUntil&&Date.now()<window._suppressNameClickUntil)return false;
   if(fieldHoldTimers[name] && fieldHoldTimers[name].triggered){
     delete fieldHoldTimers[name];
@@ -1416,6 +1424,7 @@ function fieldNameTap(event,name,tel){
   return false;
 }
 function fieldNameHoldStart(event,name){
+  if(absentMode)return;
   if(event && event.button!=null && event.button!==0) return;
   const px=event?event.clientX:0,py=event?event.clientY:0;
   if(fieldHoldTimers[name]){clearTimeout(fieldHoldTimers[name].timer);}
@@ -1711,7 +1720,7 @@ function renderPhoneList(filter=""){
 }
 function filterPhones(){renderPhoneList(document.getElementById("phoneSearch").value)}
 function toggleTeams(){
-  const box=document.getElementById("teams");
+  const box=document.getElementById("teams");if(!box)return;
   const tog=document.getElementById("teamsToggle");
   if(!box||!tog) return;
   box.classList.toggle("open");
@@ -1782,7 +1791,6 @@ function render(admin){
   const res=document.getElementById("results");
   if(res) res.innerHTML="";
   drawCalendar();
-  document.getElementById("teams").innerHTML=[1,2,3,4].map(n=>teamAbsenceCard(n)).join("");
   renderPhoneList();renderServiceList();renderNotices(!!admin);renderFleet();updateAlarmUI();
 }
 function move(n){
