@@ -1805,7 +1805,7 @@ function updateCurrentDuty(){
     const present=presentCount(n);
     return `<span class="shift-count" title="Присутни / вкупно">${present}/${total}</span>`;
   }
-  document.getElementById("currentContent").innerHTML=
+  const _ccHtml=
     `<div class="shift duty-card team-${slot.duty}" data-n="${slot.duty}">
       <h3>${shield(slot.duty)} Дежурна ${shiftCountLabel(slot.duty)}</h3>
       <p style="margin:6px 0 2px;color:#94a3b8;font-size:.85rem">${periodLabel}</p>
@@ -1827,6 +1827,9 @@ function updateCurrentDuty(){
     </div>
     <p class="field-status-hint">Двоен клик/допир: трепка = НА ТЕРЕН · Задржи клик: бело = ПОВИКАН од приправност.</p>
     <p class="note" style="margin-top:10px">Редослед: дежурна → приправна → наредна → слободна. ${untilChange}.</p>`;
+  // Цртај повторно само ако се променила содржината (инаку анимациите трепкаат секоја секунда)
+  const _cc=document.getElementById("currentContent");
+  if(_cc.__html!==_ccHtml){_cc.innerHTML=_ccHtml;_cc.__html=_ccHtml;}
   document.getElementById("liveClock").textContent=now.toLocaleString("mk-MK",{weekday:"long",day:"2-digit",month:"long",hour:"2-digit",minute:"2-digit",second:"2-digit"});
 }
 
