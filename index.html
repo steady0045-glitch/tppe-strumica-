@@ -962,6 +962,21 @@ body.shift-day #splash .sp-art{filter:brightness(.52) saturate(1.35) contrast(1.
 @keyframes spNum{0%{opacity:0;transform:translate(-50%,-50%) scale(1.25);filter:blur(14px)}100%{opacity:1;transform:translate(-50%,-50%) scale(1);filter:blur(0)}}
 @media (prefers-reduced-motion:reduce){#splash .sp-emblem,#splash .sp-smoke i{animation:none;opacity:0}#splash .sp-num{animation:none;opacity:1;transform:translate(-50%,-50%)}}
 </style>
+<style id="login-ui">
+body:not(.is-admin) .admin-only{display:none !important}
+#loginGate{position:fixed;inset:0;z-index:99998;background:var(--bg,#0c0e11);display:none;align-items:center;justify-content:center;padding:18px;overflow-y:auto}
+#loginGate.show{display:flex}
+.login-card{width:100%;max-width:380px;background:var(--surface,#15181d);border:1px solid var(--line,#2a2f37);border-radius:16px;padding:22px 18px 18px;text-align:center;box-sizing:border-box}
+.login-emblem{width:84px;height:84px;object-fit:contain;display:block;margin:0 auto 6px;filter:drop-shadow(0 4px 12px rgba(255,184,0,.25))}
+.login-card h1{margin:4px 0 2px;font-family:var(--font-head,inherit);font-size:1.45rem;letter-spacing:.04em}
+.login-sub{margin:0 0 14px;color:var(--muted,#9aa3ae);font-size:.92rem}
+.login-card label{display:block;text-align:left;margin:10px 0 5px;font-weight:700;font-size:.9rem}
+.login-card input{width:100%;box-sizing:border-box;font-size:1rem;padding:12px 14px;border-radius:10px;border:1px solid var(--line,#2a2f37);background:var(--input,#0f1216);color:var(--text,#eef0f3);min-height:48px}
+.login-card button{margin-top:16px}
+#loginError{min-height:1.2em;margin:10px 0 0;color:#f87171;font-size:.9rem;font-weight:600}
+.login-note{margin:8px 0 0;color:var(--muted,#9aa3ae);font-size:.78rem}
+.drawer-user{margin:auto 2px 0;font-size:.8rem;color:var(--muted,#9aa3ae);word-break:break-all}
+</style>
 </head>
 <body>
 <script>document.body.classList.add((new Date().getHours()>=7&&new Date().getHours()<19)?"shift-day":"shift-night");</script>
@@ -1032,7 +1047,7 @@ body.shift-day #splash .sp-art{filter:brightness(.52) saturate(1.35) contrast(1.
   <div id="activeInterventionsList" class="note" style="margin-top:10px;display:none"></div>
   <p class="note">Откако ќе се вклучи алармот, нови интервенции се допишуваат. Означување на пожарникари и возила на терен е дозволено само додека е активен алармот.</p>
 </div>
-<div class="panel">
+<div class="panel admin-only">
   <h2>Ново соопштение</h2>
   <textarea id="newNoticeText" placeholder="Внеси информација за огласната табла..."></textarea>
   <button class="blue full" onclick="addNotice()">Објави на огласна табла</button>
@@ -1070,6 +1085,20 @@ body.shift-day #splash .sp-art{filter:brightness(.52) saturate(1.35) contrast(1.
   </div>
 </div>
 </section>
+<div id="loginGate" role="dialog" aria-modal="true" aria-label="Најава">
+  <form class="login-card" onsubmit="return doLogin(event)" autocomplete="on">
+    <img class="login-emblem" src="splash/splash-emblem.png" alt="" draggable="false">
+    <h1>ТППЕ СТРУМИЦА</h1>
+    <p class="login-sub">Најави се за да продолжиш</p>
+    <label for="loginEmail">Е-пошта / корисничко име</label>
+    <input id="loginEmail" name="username" type="email" inputmode="email" autocomplete="username" autocapitalize="none" spellcheck="false" required>
+    <label for="loginPass">Лозинка</label>
+    <input id="loginPass" name="password" type="password" autocomplete="current-password" required>
+    <button type="submit" id="loginBtn" class="green full">Најави се</button>
+    <p id="loginError" role="alert"></p>
+    <p class="login-note">Нов корисник или заборавена лозинка? Обрати се кај администраторот.</p>
+  </form>
+</div>
 <div id="pinGate" onclick="if(event.target===this)closePinGate()">
   <div class="panel">
     <h2 style="text-align:center;justify-content:center">Админ пристап</h2>
@@ -1140,10 +1169,11 @@ body.shift-day #splash .sp-art{filter:brightness(.52) saturate(1.35) contrast(1.
 <div id="menuDrawer" aria-hidden="true" onclick="if(event.target===this)closeMenu()">
   <nav class="drawer-card" aria-label="Мени">
     <div class="drawer-head"><strong>Мени</strong><button type="button" class="sheet-close" onclick="closeMenu()" aria-label="Затвори"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18"/></svg></button></div>
-    <button type="button" class="drawer-item" onclick="openAdminSheet('editor')"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h9M17 7h3M4 17h3M11 17h9"/><circle cx="15" cy="7" r="2"/><circle cx="9" cy="17" r="2"/></svg><span><b>Уредување</b><small>Состав на смени, возен парк, телефонски броеви</small></span></button>
-    <button type="button" class="drawer-item" onclick="openAdminSheet('report')"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="5" y="4" width="14" height="17" rx="2.2"/><path d="M9 4V3h6v1M8.5 10h7M8.5 13.5h7M8.5 17h4"/></svg><span><b>Дневен извештај</b><small>Интервенции и оперативна состојба</small></span></button>
-    <button type="button" class="drawer-item" onclick="openAdminSheet('hours')"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="13" r="7.5"/><path d="M12 9v4.2l2.8 1.8"/><path d="M9.5 3h5M12 3v2.5"/></svg><span><b>Часови</b><small>Пресметка на часови по смена</small></span></button>
-    <p class="drawer-note">Сите три се заштитени со админ лозинка.</p>
+    <button type="button" class="drawer-item admin-only" onclick="openAdminSheet('editor')"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h9M17 7h3M4 17h3M11 17h9"/><circle cx="15" cy="7" r="2"/><circle cx="9" cy="17" r="2"/></svg><span><b>Уредување</b><small>Состав на смени, возен парк, телефонски броеви</small></span></button>
+    <button type="button" class="drawer-item admin-only" onclick="openAdminSheet('report')"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="5" y="4" width="14" height="17" rx="2.2"/><path d="M9 4V3h6v1M8.5 10h7M8.5 13.5h7M8.5 17h4"/></svg><span><b>Дневен извештај</b><small>Интервенции и оперативна состојба</small></span></button>
+    <button type="button" class="drawer-item admin-only" onclick="openAdminSheet('hours')"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="13" r="7.5"/><path d="M12 9v4.2l2.8 1.8"/><path d="M9.5 3h5M12 3v2.5"/></svg><span><b>Часови</b><small>Пресметка на часови по смена</small></span></button>
+    <div class="drawer-user" id="drawerUser"></div>
+    <button type="button" class="drawer-item" onclick="doLogout()"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 4.5H6.5A2 2 0 0 0 4.5 6.5v11a2 2 0 0 0 2 2H9"/><path d="M16 8l4 4-4 4M20 12H9.5"/></svg><span><b>Одјава</b><small>Излези од овој уред</small></span></button>
   </nav>
 </div>
 <nav id="tabBar" aria-label="Главна навигација"><div class="tabbar-in">
@@ -1153,6 +1183,7 @@ body.shift-day #splash .sp-art{filter:brightness(.52) saturate(1.35) contrast(1.
 </div></nav>
 <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-app-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-firestore-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-auth-compat.js"></script>
 
 <script>
 
@@ -1167,6 +1198,9 @@ const firebaseConfig = {
 };
 firebase.initializeApp(firebaseConfig);
 const db = firebase.firestore();
+const auth = firebase.auth();
+// Админи: мора да се совпаѓа со списокот во firestore.rules
+const ADMIN_EMAILS = ["admin@tppe-strumica.app"];
 
 // Звучни известувања: ново соопштение и активен аларм.
 // Прелистувачите може да блокираат автоматско пуштање звук; во тој случај
@@ -2014,7 +2048,6 @@ function applyData(data){
   if(data.gallery) gallery=data.gallery;
   if(Array.isArray(data.vehicles)) vehicles=data.vehicles;
   if(data.alarm) alarm=normalizeAlarm(data.alarm); else alarm={active:false,location:"",details:"",interventions:[]};
-  if(data.adminPin){ setAdminPin(data.adminPin); }
   try{localStorage.setItem("tppeCache",JSON.stringify({teams,novoSelo,swaps,absences,phones,servicePhones,notices,gallery,vehicles,alarm}))}catch(e){}
   render(window.IS_ADMIN);
   updateCurrentDuty();
@@ -2024,7 +2057,7 @@ function applyData(data){
 window.IS_ADMIN = true;
 const DEFAULT_PIN = "tppe2026";
 let adminPin = localStorage.getItem("tppeAdminPin") || DEFAULT_PIN;
-let unlocked = sessionStorage.getItem("tppeAdminOk")==="1";
+let unlocked = false;
 function getAdminPin(){ return localStorage.getItem("tppeAdminPin") || adminPin || DEFAULT_PIN; }
 function setAdminPin(p){
   adminPin = p;
@@ -2050,10 +2083,22 @@ document.addEventListener("keydown",e=>{
   if(e.key==="Escape"){const g=document.getElementById("pinGate");if(g&&g.style.display==="flex")closePinGate();}
 });
 function requirePin(){
-  if(!unlocked){document.getElementById("pinGate").style.display="flex";setTimeout(()=>{const pi=document.getElementById("pinInput");if(pi)pi.focus();},50);return false;}
+  // Пристапот е по улога (администратор), а не по лозинка во апликацијата.
+  if(!unlocked){if(typeof showToast==="function")showToast("Ова е само за администратор.",true);return false;}
   return true;
 }
-function payload(){return {teams,novoSelo,swaps,absences,phones,servicePhones,notices,gallery,vehicles,alarm,adminPin:getAdminPin(),updatedAt:Date.now()};}
+function payload(){return {teams,novoSelo,swaps,absences,phones,servicePhones,notices,gallery,vehicles,alarm,updatedAt:Date.now()};}
+function saveAlarmToCloud(){
+  const st=document.getElementById("syncStatus");
+  const ref=db.collection("appdata").doc("main");
+  const body={alarm:JSON.parse(JSON.stringify(alarm)),updatedAt:Date.now()};
+  if(st){st.textContent="Се зачувува...";st.style.color="#fbbf24";}
+  ref.update(body).catch(err=>{if(err&&err.code==="not-found")return ref.set(body,{merge:true});throw err;})
+    .then(()=>{try{localStorage.setItem("tppeCache",JSON.stringify(payload()))}catch(e){}
+      if(st){st.textContent="● Зачувано во облак";st.style.color="#4ade80";}})
+    .catch(err=>{if(st){st.textContent="Грешка: "+err.message;st.style.color="#f87171";}
+      if(typeof showToast==="function")showToast("Алармот не се зачува: "+err.message,true);});
+}
 function saveToCloud(skipPin=false){
   if(!skipPin && !requirePin()) return;
   document.getElementById("syncStatus").textContent="Се зачувува...";
@@ -2151,7 +2196,7 @@ function startOrAddAlarm(){
   if(desc) desc.value="";
   if(typeof showToast==="function") showToast(list.length>1 ? ("✓ Додадена интервенција #"+list.length) : "✓ Алармот е вклучен");
   updateAlarmUI();
-  saveToCloud(true);
+  saveAlarmToCloud();
 }
 function endAllAlarms(){
   alarm=normalizeAlarm(alarm);
@@ -2169,7 +2214,7 @@ function endAllAlarms(){
   if(desc) desc.value="";
   if(typeof showToast==="function") showToast("✓ Алармот е исклучен");
   updateAlarmUI();
-  saveToCloud(true);
+  saveAlarmToCloud();
 }
 function endOneIntervention(interventionId){
   alarm=normalizeAlarm(alarm);
@@ -2208,7 +2253,7 @@ function endOneIntervention(interventionId){
     if(typeof showToast==="function") showToast("✓ Интервенцијата е завршена — алармот продолжува ("+list.length+" активни)");
   }
   updateAlarmUI();
-  saveToCloud(true);
+  saveAlarmToCloud();
 }
 // backward alias
 function toggleAlarm(){ if(alarm && alarm.active) endAllAlarms(); else startOrAddAlarm(); }
@@ -2258,8 +2303,6 @@ function closeAdminSheet(){
   document.body.classList.remove("sheet-open");
   const ed=document.getElementById("editor");if(ed)ed.style.display="none";
   closeDutyReport();
-  unlocked=false;try{sessionStorage.removeItem("tppeAdminOk")}catch(e){}
-  const pi=document.getElementById("pinInput");if(pi)pi.value="";
   if(currentTab==="hours")showTab("home");
 }
 document.addEventListener("keydown",e=>{if(e.key==="Escape"){const sh=document.getElementById("adminSheet");if(sh&&sh.classList.contains("show")&&document.getElementById("pinGate").style.display!=="flex")closeAdminSheet();else closeMenu();}});
@@ -2324,13 +2367,13 @@ function collectEditorData(){
 function saveLocalThenCloud(){collectEditorData();render(true);updateCurrentDuty();saveToCloud();}
 
 try{const cached=JSON.parse(localStorage.getItem("tppeCache")||"null");if(cached)applyData(cached);}catch(e){}
-db.collection("appdata").doc("main").onSnapshot(
+function startMainSync(){db.collection("appdata").doc("main").onSnapshot(
   (snap)=>{
     if(snap.exists){applyData(snap.data());document.getElementById("syncStatus").textContent="● Синхронизирано";document.getElementById("syncStatus").style.color="#4ade80";}
     else document.getElementById("syncStatus").textContent="Нема податоци од админ уште";
   },
   (err)=>{document.getElementById("syncStatus").textContent="Офлајн / грешка";document.getElementById("syncStatus").style.color="#fbbf24";}
-);
+);}
 // Заеднички статуси „На терен“ / „Повикан“ во посебен документ за да не се мешаат
 // со административното зачувување на распоредот.
 try{
@@ -2341,7 +2384,7 @@ try{
     fieldStatusesLocalTs=cached.updatedAt||0;
   } else {fieldStatuses=cached;calledStatuses={};}
 }catch(e){fieldStatuses={};calledStatuses={};}
-db.collection('appdata').doc('fieldStatuses').onSnapshot(snap=>{
+function startFieldSync(){db.collection('appdata').doc('fieldStatuses').onSnapshot(snap=>{
   const d=snap.exists?(snap.data()||{}):{};
   const serverTs=d.updatedAt||0;
   // Не пребришувај понова локална промена со постари податоци од серверот
@@ -2351,10 +2394,45 @@ db.collection('appdata').doc('fieldStatuses').onSnapshot(snap=>{
   if(serverTs) fieldStatusesLocalTs=serverTs;
   try{localStorage.setItem('tppeFieldStatuses',JSON.stringify({statuses:fieldStatuses,called:calledStatuses,updatedAt:fieldStatusesLocalTs}));}catch(e){}
   render(window.IS_ADMIN);updateCurrentDuty();
-},err=>console.warn('Field status sync:',err));
+},err=>console.warn('Field status sync:',err));}
 try{const cs=JSON.parse(localStorage.getItem('tppeSwaps')||'[]');if(Array.isArray(cs)&&!swaps.length)swaps=cs;}catch(e){}
 try{const cachedVehicles=JSON.parse(localStorage.getItem('tppeVehicleStatuses')||'{}');vehicleStatuses=cachedVehicles.statuses||{};vehicleFaults=cachedVehicles.faulty||{};vehicleStatusLocalTs=cachedVehicles.updatedAt||0;}catch(e){vehicleStatuses={};vehicleFaults={};}
-db.collection('appdata').doc('vehicleStatuses').onSnapshot(snap=>{const data=snap.exists?(snap.data()||{}):{};const ts=data.updatedAt||0;if(ts&&ts<vehicleStatusLocalTs)return;vehicleStatuses=data.statuses||{};vehicleFaults=data.faulty||{};if(ts)vehicleStatusLocalTs=ts;try{localStorage.setItem('tppeVehicleStatuses',JSON.stringify({statuses:vehicleStatuses,faulty:vehicleFaults,updatedAt:vehicleStatusLocalTs}));}catch(e){}renderFleet();},err=>console.warn('Vehicle status listener:',err));
+window._startVehicleSync=()=>db.collection('appdata').doc('vehicleStatuses').onSnapshot(snap=>{const data=snap.exists?(snap.data()||{}):{};const ts=data.updatedAt||0;if(ts&&ts<vehicleStatusLocalTs)return;vehicleStatuses=data.statuses||{};vehicleFaults=data.faulty||{};if(ts)vehicleStatusLocalTs=ts;try{localStorage.setItem('tppeVehicleStatuses',JSON.stringify({statuses:vehicleStatuses,faulty:vehicleFaults,updatedAt:vehicleStatusLocalTs}));}catch(e){}renderFleet();},err=>console.warn('Vehicle status listener:',err));
+/* ===== Најава (Firebase Authentication) ===== */
+let syncStarted=false;
+function startSync(){if(syncStarted)return;syncStarted=true;startMainSync();startFieldSync();if(window._startVehicleSync)window._startVehicleSync();}
+function loginMessage(err){
+  const c=(err&&err.code)||"";
+  if(c==="auth/invalid-credential"||c==="auth/wrong-password"||c==="auth/user-not-found"||c==="auth/invalid-email")return "Погрешна е-пошта или лозинка.";
+  if(c==="auth/too-many-requests")return "Премногу обиди. Почекај неколку минути и обиди се повторно.";
+  if(c==="auth/network-request-failed")return "Нема интернет врска.";
+  if(c==="auth/user-disabled")return "Оваа сметка е оневозможена. Обрати се кај администраторот.";
+  return "Најавата не успеа. Обиди се повторно.";
+}
+function doLogin(e){
+  if(e)e.preventDefault();
+  const em=(document.getElementById("loginEmail").value||"").trim(),pw=document.getElementById("loginPass").value||"";
+  const err=document.getElementById("loginError"),btn=document.getElementById("loginBtn");
+  err.textContent="";btn.disabled=true;btn.textContent="Се најавува...";
+  auth.signInWithEmailAndPassword(em,pw).catch(x=>{err.textContent=loginMessage(x);})
+    .then(()=>{btn.disabled=false;btn.textContent="Најави се";document.getElementById("loginPass").value="";});
+  return false;
+}
+function doLogout(){closeMenu();auth.signOut().then(()=>{try{location.reload();}catch(e){}});}
+auth.onAuthStateChanged(user=>{
+  const gate=document.getElementById("loginGate");
+  if(user){
+    unlocked=ADMIN_EMAILS.map(x=>x.toLowerCase()).indexOf(String(user.email||"").toLowerCase())>=0;
+    document.body.classList.toggle("is-admin",unlocked);
+    document.body.classList.add("logged-in");
+    if(gate)gate.classList.remove("show");
+    const du=document.getElementById("drawerUser");if(du)du.textContent=(user.email||"")+(unlocked?" · администратор":" · корисник");
+    startSync();
+  }else{
+    unlocked=false;document.body.classList.remove("is-admin","logged-in");
+    if(gate)gate.classList.add("show");
+  }
+});
 function hideSplash(){const s=document.getElementById("splash");if(s){s.classList.add("hide");setTimeout(()=>s.remove(),500)}}
 window.addEventListener("load",()=>setTimeout(hideSplash,3700),{once:true});
 setTimeout(hideSplash,4600);
@@ -2426,6 +2504,7 @@ function changeDailyReportDate(){
   const box=document.getElementById("dutyReportBox");if(box){box.style.display="none";box.textContent="";}
 }
 function subscribeDailyInterventions(){
+  if(!unlocked)return; // извештајот е само за админ (по најава)
   if(dailyInterventionsUnsub){dailyInterventionsUnsub();dailyInterventionsUnsub=null;}
   const host=document.getElementById("dailyInterventionsList");if(host)host.textContent="Се вчитува евиденцијата...";
   if(!dailyReportDateValue)return;
@@ -2483,7 +2562,7 @@ function openDutyReport(){
   const body=document.getElementById("dutyReportBody"),tg=document.getElementById("dutyReportToggle");
   if(body)body.style.display="block";if(tg)tg.classList.add("open");
   const hint=document.getElementById("dutyReportHint");if(hint)hint.style.display="none";
-  if(!dailyReportDateValue)initDailyReportEntries();
+  if(!dailyReportDateValue)initDailyReportEntries();else subscribeDailyInterventions();
 }
 function closeDutyReport(){
   const body=document.getElementById("dutyReportBody"),tg=document.getElementById("dutyReportToggle");
