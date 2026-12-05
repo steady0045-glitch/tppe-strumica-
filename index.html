@@ -1000,6 +1000,11 @@ body.shift-day #tabBar .tab-btn.active::after{background:linear-gradient(180deg,
 body.shift-day #tabBar .tab-btn.active svg{filter:none}
 #tabBar .tab-btn:active{transform:scale(.94)}
 </style>
+<style id="swap-guest-ui">
+.swap-guest{display:inline-flex;align-items:center;gap:2px;padding:1px 6px 1px 8px;margin:1px 1px;border:1.5px solid var(--gc,#fbbf24);border-radius:999px;vertical-align:middle;line-height:1.25}
+.swap-guest .field-status-name,.swap-guest .field-status-name a{color:var(--gt,inherit) !important}
+.swap-guest .swap-badge{margin:0 0 0 3px}
+</style>
 </head>
 <body>
 <script>document.body.classList.add((new Date().getHours()>=7&&new Date().getHours()<19)?"shift-day":"shift-night");</script>
@@ -1552,7 +1557,7 @@ function names(n){
   const team=mainTeam(n);
   const outs=swapOutOf(n),outNames=new Set(outs.map(o=>o.name));
   const present=team.filter(name=>!absent.has(name)&&!outNames.has(name)).map(nameSpan);
-  const ins=swapInTo(n).filter(i=>!absentHome(i.name)).map(i=>nameSpan(i.name)+swapBadge(i.swap));
+  const ins=swapInTo(n).filter(i=>!absentHome(i.name)).map(i=>{const h=teamOfPerson(i.name)||n;return `<span class="swap-guest" style="--gc:var(--t${h});--gt:var(--t${h}t)" title="Од смена ${h}">${nameSpan(i.name)}${swapBadge(i.swap)}</span>`;});
   const main=present.concat(ins).join(" • ");
   const gone=team.filter(name=>absent.has(name)&&!outNames.has(name));
   const goneHtml=gone.length?`<div class="absent-line">${gone.map(name=>{
