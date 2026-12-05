@@ -984,6 +984,22 @@ body.shift-day header#mainHeader > .header-art{filter:brightness(.52) saturate(1
 @media (prefers-reduced-motion:no-preference){header#mainHeader > .header-art{animation:artIn .9s ease both}}
 @keyframes artIn{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:none}}
 </style>
+<style id="tabbar-charcoal-gold">
+#tabBar{background:linear-gradient(180deg,#1d1b17 0%,#121110 100%) !important;border-top:1px solid rgba(255,184,0,.38) !important;box-shadow:0 -10px 28px rgba(0,0,0,.45),0 -1px 0 rgba(255,184,0,.12) inset !important}
+body.shift-day #tabBar{background:linear-gradient(180deg,#fffdf8 0%,#f1ecdf 100%) !important;border-top:1px solid rgba(154,91,0,.42) !important;box-shadow:0 -8px 22px rgba(60,40,0,.12) !important}
+#tabBar .tab-btn{color:#9b9382 !important;font-weight:600;gap:4px;min-height:66px;transition:color .2s ease,transform .12s ease}
+body.shift-day #tabBar .tab-btn{color:#6e6858 !important}
+#tabBar .tab-btn svg{position:relative;z-index:1;stroke-width:1.75}
+#tabBar .tab-btn::before{display:none !important}
+#tabBar .tab-btn::after{content:"";position:absolute;top:9px;left:50%;width:58px;height:32px;margin-left:-29px;border-radius:16px;background:rgba(255,184,0,.0);transition:background .2s ease,box-shadow .2s ease}
+#tabBar .tab-btn.active{color:#ffc21a !important;font-weight:800}
+#tabBar .tab-btn.active::after{background:linear-gradient(180deg,rgba(255,194,26,.26),rgba(255,184,0,.1));box-shadow:0 0 0 1px rgba(255,194,26,.35) inset,0 0 18px rgba(255,184,0,.22)}
+body.shift-day #tabBar .tab-btn.active{color:#8a4f00 !important}
+body.shift-day #tabBar .tab-btn.active::after{background:linear-gradient(180deg,rgba(184,110,0,.2),rgba(184,110,0,.08));box-shadow:0 0 0 1px rgba(154,91,0,.4) inset}
+#tabBar .tab-btn.active svg{transform:none;filter:drop-shadow(0 0 6px rgba(255,184,0,.5))}
+body.shift-day #tabBar .tab-btn.active svg{filter:none}
+#tabBar .tab-btn:active{transform:scale(.94)}
+</style>
 </head>
 <body>
 <script>document.body.classList.add((new Date().getHours()>=7&&new Date().getHours()<19)?"shift-day":"shift-night");</script>
@@ -1098,8 +1114,8 @@ body.shift-day header#mainHeader > .header-art{filter:brightness(.52) saturate(1
     <img class="login-emblem" src="splash/splash-emblem.png" alt="" draggable="false">
     <h1>ТППЕ СТРУМИЦА</h1>
     <p class="login-sub">Најави се за да продолжиш</p>
-    <label for="loginEmail">Е-пошта / корисничко име</label>
-    <input id="loginEmail" name="username" type="email" inputmode="email" autocomplete="username" autocapitalize="none" spellcheck="false" required>
+    <label for="loginEmail">Корисничко име</label>
+    <input id="loginEmail" name="username" type="text" inputmode="email" placeholder="на пр. gonev" autocomplete="username" autocapitalize="none" spellcheck="false" required>
     <label for="loginPass">Лозинка</label>
     <input id="loginPass" name="password" type="password" autocomplete="current-password" required>
     <button type="submit" id="loginBtn" class="green full">Најави се</button>
@@ -1208,7 +1224,8 @@ firebase.initializeApp(firebaseConfig);
 const db = firebase.firestore();
 const auth = firebase.auth();
 // Админи: мора да се совпаѓа со списокот во firestore.rules
-const ADMIN_EMAILS = ["admin@tppe-strumica.app"];
+const LOGIN_DOMAIN = "tppe-strumica.app"; // при најава се пишува само името, домейнот се додава автоматски
+const ADMIN_EMAILS = ["admin@tppe-strumica.app","gonev@tppe-strumica.app","janakiev@tppe-strumica.app","vstoilov@tppe-strumica.app"];
 
 // Звучни известувања: ново соопштение и активен аларм.
 // Прелистувачите може да блокираат автоматско пуштање звук; во тој случај
@@ -2422,7 +2439,8 @@ function loginMessage(err){
 }
 function doLogin(e){
   if(e)e.preventDefault();
-  const em=(document.getElementById("loginEmail").value||"").trim(),pw=document.getElementById("loginPass").value||"";
+  let em=(document.getElementById("loginEmail").value||"").trim().toLowerCase().replace(/\s+/g,"");if(em&&em.indexOf("@")<0)em+="@"+LOGIN_DOMAIN;
+  const pw=document.getElementById("loginPass").value||"";
   const err=document.getElementById("loginError"),btn=document.getElementById("loginBtn");
   err.textContent="";btn.disabled=true;btn.textContent="Се најавува...";
   auth.signInWithEmailAndPassword(em,pw).catch(x=>{err.textContent=loginMessage(x);})
