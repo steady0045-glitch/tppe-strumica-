@@ -1018,6 +1018,55 @@ body.shift-day .absent-head b{color:#166534;background:rgba(22,101,52,.14)}
 html,body{max-width:100%;overflow-x:hidden}
 @supports (overflow:clip){html,body{overflow-x:clip}}
 </style>
+<style id="balance-ui">
+#balancePanel{display:none}
+#adminSheet[data-mode="balance"] #balancePanel{display:block}
+#adminSheet[data-mode="balance"] .admin-panel,#adminSheet[data-mode="balance"] #dutyReportPanel,#adminSheet[data-mode="balance"] #monthHoursSection{display:none}
+#adminSheet[data-mode="editor"] #balancePanel,#adminSheet[data-mode="report"] #balancePanel,#adminSheet[data-mode="hours"] #balancePanel{display:none}
+.bal-priv{margin:0 0 10px}
+.bal-seg{display:flex;gap:6px;margin-bottom:12px}
+.bal-seg button{flex:1;min-height:44px;border-radius:10px;background:var(--surface-2,#1c2026) !important;border:1px solid var(--line,#2a2f37) !important;color:var(--muted,#9aa3ae) !important;font:inherit;font-weight:700;cursor:pointer}
+.bal-seg button.on{background:rgba(255,184,0,.16) !important;border-color:var(--amber,#ffb800) !important;color:var(--amber-ink,#ffb800) !important}
+.bal-summary{margin:4px 0 8px}
+.bal-big{padding:14px;border-radius:14px;background:var(--surface-2,#1c2026);border:1px solid var(--line,#2a2f37);text-align:center}
+.bal-big small,.bal-two small{display:block;color:var(--muted,#9aa3ae);font-size:.78rem;margin-bottom:2px}
+.bal-big b{display:block;font-size:2rem;font-family:var(--font-head,inherit);color:var(--amber-ink,#ffb800)}
+.bal-big.neg b,.neg{color:#f87171 !important}
+.bal-big span{color:var(--muted,#9aa3ae);font-size:.85rem}
+.bal-two{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:8px}
+.bal-two>div{padding:10px;border-radius:12px;background:var(--surface-2,#1c2026);border:1px solid var(--line,#2a2f37);text-align:center}
+.bal-two b{font-size:1.15rem}
+#balancePanel h3{margin:16px 0 6px;font-size:1rem}
+.bal-form{display:grid;grid-template-columns:1fr 1fr;gap:8px;align-items:end}
+.bal-form label{display:block;font-size:.8rem;font-weight:700;text-align:left}
+.bal-form label.wide{grid-column:1/-1}
+.bal-form input{width:100%;box-sizing:border-box;margin-top:4px;min-height:44px;font-size:1rem}
+.bal-form button{grid-column:1/-1;min-height:46px}
+.bal-list{margin-top:4px}
+.bal-row{display:flex;align-items:center;gap:10px;padding:9px 4px;border-bottom:1px solid var(--line,#2a2f37)}
+.bal-row>div{flex:1;min-width:0}
+.bal-row small{display:block;color:var(--muted,#9aa3ae);font-size:.8rem;overflow-wrap:anywhere}
+.bal-h{font-weight:800;white-space:nowrap}
+.bal-del{width:38px;height:38px;min-width:0;padding:0;border-radius:10px;background:transparent !important;border:1px solid var(--line,#2a2f37) !important;color:var(--muted,#9aa3ae) !important;cursor:pointer}
+.bal-year{display:flex;align-items:center;justify-content:center;gap:16px;margin-bottom:8px}
+.bal-year button{width:44px;height:44px;border-radius:12px;font-size:1.4rem;line-height:1}
+.bal-month{margin-top:12px}
+.bal-mh{display:flex;justify-content:space-between;padding:6px 4px;font-weight:800;color:var(--amber-ink,#ffb800);border-bottom:2px solid var(--amber,#ffb800)}
+.pub-table{margin-top:8px}
+.pub-row{display:grid;grid-template-columns:1fr 1fr 52px;gap:8px;align-items:center;padding:4px 0}
+.pub-row span{padding:6px 8px;border-radius:8px;font-weight:700;font-size:.85rem;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.pub-row input{min-width:0;width:100%;box-sizing:border-box;font-size:.95rem}
+.pub-row b{text-align:right;font-size:.9rem}
+</style>
+<style id="balance-ui2">
+.bal-seg.small{margin-bottom:8px}
+.bal-seg.small button{min-height:40px;font-size:.88rem}
+.bal-h.pos{color:#4ade80}
+.bal-h.neg{color:#f87171}
+body.shift-day .bal-h.pos{color:#166534}
+body.shift-day .bal-h.neg{color:#b91c1c}
+.pub-box{margin-top:6px}
+</style>
 </head>
 <body>
 <script>document.body.classList.add((new Date().getHours()>=7&&new Date().getHours()<19)?"shift-day":"shift-night");</script>
@@ -1205,7 +1254,40 @@ html,body{max-width:100%;overflow-x:hidden}
   <h2>Пресметка на часови</h2>
   <div class="controls" style="margin-bottom:8px"><button onclick="monthMove(-1)">❮</button><strong id="monthHoursLabel"></strong><button onclick="monthMove(1)">❯</button></div>
   <div id="monthHoursBox" style="overflow-x:auto"></div>
+  <div id="surplusPublish" class="pub-box">
+    <h3 style="margin:18px 0 6px">Огласна табла</h3>
+    <p class="note">Ги објавува вишок часовите по смена за избраниот месец на огласната табла (ги гледаат сите). Прво ќе те праша дали си сигурен.</p>
+    <button type="button" class="green full" onclick="postSurplusNotice()">Објави вишок часови на огласната табла</button>
+  </div>
 </div>
+  <div class="panel" id="balancePanel">
+    <p class="note bal-priv">🔒 Ги гледаш само ти. Ниту другите пожарникари, ниту администраторите во апликацијата не можат да ги видат овие записи.</p>
+    <div class="bal-seg"><button type="button" id="balTabS" class="on" onclick="balSetTab('surplus')">Вишок часови</button><button type="button" id="balTabO" onclick="balSetTab('overtime')">Прекувремена</button></div>
+    <div class="bal-year"><button type="button" onclick="balYearMove(-1)" aria-label="Претходна година">‹</button><strong id="balYearLabel"></strong><button type="button" onclick="balYearMove(1)" aria-label="Следна година">›</button></div>
+    <div id="balSec-surplus">
+      <div id="balSurplusSummary" class="bal-summary"></div>
+      <h3>Нов запис</h3>
+      <div class="bal-seg small"><button type="button" id="spAdd" class="on" onclick="balSpType('add')">Добиен вишок</button><button type="button" id="spUsed" onclick="balSpType('used')">Искористен слободен ден</button></div>
+      <form class="bal-form" onsubmit="return balAddSurplus(event)">
+        <label>Датум<input type="date" id="spDate"></label>
+        <label>Часови<input type="text" id="spHours" inputmode="decimal" placeholder="на пр. 8 или 8:30"></label>
+        <label class="wide">Забелешка<input type="text" id="spNote" maxlength="120" placeholder="по желба"></label>
+        <button type="submit" class="green" id="spSubmit">Додај вишок</button>
+      </form>
+      <div id="surplusList" class="bal-list"></div>
+    </div>
+    <div id="balSec-overtime" style="display:none">
+      <div id="balOvertimeSummary" class="bal-summary"></div>
+      <h3>Нов запис</h3>
+      <form class="bal-form" onsubmit="return balAddOvertime(event)">
+        <label>Датум<input type="date" id="otDate"></label>
+        <label>Часови<input type="text" id="otHours" inputmode="decimal" placeholder="2 или 2:30"></label>
+        <label class="wide">Забелешка<input type="text" id="otNote" maxlength="120" placeholder="по желба"></label>
+        <button type="submit" class="green">Додај прекувремена</button>
+      </form>
+      <div id="overtimeList" class="bal-list"></div>
+    </div>
+  </div>
   </div>
 </div>
 <div id="menuDrawer" aria-hidden="true" onclick="if(event.target===this)closeMenu()">
@@ -1214,6 +1296,7 @@ html,body{max-width:100%;overflow-x:hidden}
     <button type="button" class="drawer-item admin-only" onclick="openAdminSheet('editor')"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h9M17 7h3M4 17h3M11 17h9"/><circle cx="15" cy="7" r="2"/><circle cx="9" cy="17" r="2"/></svg><span><b>Уредување</b><small>Состав на смени, возен парк, телефонски броеви</small></span></button>
     <button type="button" class="drawer-item admin-only" onclick="openAdminSheet('report')"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="5" y="4" width="14" height="17" rx="2.2"/><path d="M9 4V3h6v1M8.5 10h7M8.5 13.5h7M8.5 17h4"/></svg><span><b>Дневен извештај</b><small>Интервенции и оперативна состојба</small></span></button>
     <button type="button" class="drawer-item admin-only" onclick="openAdminSheet('hours')"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="13" r="7.5"/><path d="M12 9v4.2l2.8 1.8"/><path d="M9.5 3h5M12 3v2.5"/></svg><span><b>Часови</b><small>Пресметка на часови по смена</small></span></button>
+    <button type="button" class="drawer-item" onclick="openBalance()"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7.5A2.5 2.5 0 0 1 6.5 5H18v3"/><path d="M4 7.5V17a2 2 0 0 0 2 2h12.5a1.5 1.5 0 0 0 1.5-1.5v-8A1.5 1.5 0 0 0 18.5 8H6.5A2.5 2.5 0 0 1 4 7.5Z"/><circle cx="16" cy="13.5" r="1.1"/></svg><span><b>Мој Биланс</b><small>Мој вишок часови и прекувремена работа</small></span></button>
     <div class="drawer-user" id="drawerUser"></div>
     <button type="button" class="drawer-item" onclick="doLogout()"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 4.5H6.5A2 2 0 0 0 4.5 6.5v11a2 2 0 0 0 2 2H9"/><path d="M16 8l4 4-4 4M20 12H9.5"/></svg><span><b>Одјава</b><small>Излези од овој уред</small></span></button>
   </nav>
@@ -2314,6 +2397,112 @@ function deleteNotice(id){
   if(!confirm("Избриши соопштение?"))return;
   notices=notices.filter(n=>n.id!==id);render(true);saveToCloud();
 }
+/* ===== Мој Биланс: личен запис на вишок часови и прекувремена работа ===== */
+const BAL_SUFFIX="@"+LOGIN_DOMAIN;
+const DAY_HOURS=12;
+let balUnsubs=[],balYear=new Date().getFullYear(),balSpKind="add";
+let balData={surplus:[],overtime:[]};
+function myBalanceKey(){const u=auth.currentUser;const e=String((u&&u.email)||"").toLowerCase();return e.endsWith(BAL_SUFFIX)?e.slice(0,-BAL_SUFFIX.length):"";}
+function balRef(sub){return db.collection("balances").doc(myBalanceKey()).collection(sub);}
+function fmtH(h){const neg=h<0;const m=Math.round(Math.abs(h)*60);const hh=Math.floor(m/60),mm=m%60;return (neg?"−":"")+hh+(mm?":"+String(mm).padStart(2,"0"):"")+" ч";}
+function parseH(v){v=String(v==null?"":v).trim().replace(",",".");if(!v)return NaN;if(v.indexOf(":")>=0){const p=v.split(":");const a=parseFloat(p[0]),b=parseFloat(p[1]||"0");return (isNaN(a)||isNaN(b))?NaN:a+b/60;}return parseFloat(v);}
+function todayISO(){const d=new Date();return d.getFullYear()+"-"+String(d.getMonth()+1).padStart(2,"0")+"-"+String(d.getDate()).padStart(2,"0");}
+const MK_MONTHS=["Јануари","Февруари","Март","Април","Мај","Јуни","Јули","Август","Септември","Октомври","Ноември","Декември"];
+function ymName(ym){const p=ym.split("-").map(Number);return MK_MONTHS[p[1]-1]+" "+p[0];}
+function dateLabel(d){const p=String(d).split("-");return p.length===3?p[2]+"."+p[1]+"."+p[0]:d;}
+function balToast(m,e){if(typeof showToast==="function")showToast(m,e);else alert(m);}
+function openBalance(){
+  closeMenu();
+  if(!myBalanceKey()){balToast("Билансот е достапен само за профили од ТППЕ Струмица.",true);return;}
+  const sh=document.getElementById("adminSheet");if(!sh)return;
+  sh.dataset.mode="balance";
+  document.getElementById("sheetTitle").textContent="Мој Биланс";
+  sh.classList.add("show");document.body.classList.add("sheet-open");
+  ["spDate","otDate"].forEach(id=>{const el=document.getElementById(id);if(el&&!el.value)el.value=todayISO();});
+  stopBalance();
+  ["surplus","overtime"].forEach(sub=>{
+    balUnsubs.push(balRef(sub).onSnapshot(snap=>{balData[sub]=snap.docs.map(d=>Object.assign({id:d.id},d.data()));renderBalance();},
+      err=>{console.warn("Balance:",err);const el=document.getElementById("balSurplusSummary");if(el)el.innerHTML='<p class="note">Не може да се вчитаат податоците: '+escapeHTML(err.message||"грешка")+'</p>';}));
+  });
+  renderBalance();
+  const bd=sh.querySelector(".sheet-body");if(bd)bd.scrollTop=0;
+}
+function stopBalance(){balUnsubs.forEach(f=>{try{f();}catch(e){}});balUnsubs=[];}
+function balSetTab(t){
+  document.getElementById("balSec-surplus").style.display=t==="surplus"?"block":"none";
+  document.getElementById("balSec-overtime").style.display=t==="overtime"?"block":"none";
+  document.getElementById("balTabS").classList.toggle("on",t==="surplus");
+  document.getElementById("balTabO").classList.toggle("on",t==="overtime");
+}
+function balSpType(k){
+  balSpKind=k;
+  document.getElementById("spAdd").classList.toggle("on",k==="add");
+  document.getElementById("spUsed").classList.toggle("on",k==="used");
+  document.getElementById("spSubmit").textContent=k==="used"?"Додај слободен ден":"Додај вишок";
+  const h=document.getElementById("spHours");h.value=k==="used"?String(DAY_HOURS):"";
+}
+function balYearMove(n){balYear+=n;renderBalance();}
+function entryRow(sub,e,label){
+  const used=sub==="surplus"&&e.type==="used";
+  const sign=sub==="surplus"?(used?"−":"+"):"";
+  const cls=sub==="surplus"?(used?"neg":"pos"):"";
+  const h=Number(e.hours)||0;
+  return `<div class="bal-row"><div><b>${escapeHTML(dateLabel(e.date))}</b><small>${escapeHTML((label?label+(e.note?" · ":""):"")+(e.note||""))}</small></div><span class="bal-h ${cls}">${sign}${fmtH(h)}</span><button type="button" class="bal-del" onclick="balDelete('${sub}','${String(e.id).replace(/[^\w-]/g,"")}')" aria-label="Избриши">✕</button></div>`;
+}
+function renderBalance(){
+  const sum=a=>a.reduce((t,x)=>t+(Number(x.hours)||0),0);
+  const byDate=(a,b)=>String(b.date).localeCompare(String(a.date))||(b.ts||0)-(a.ts||0);
+  // вишок (вкупно, сите години)
+  const sAll=balData.surplus;
+  const gain=sum(sAll.filter(e=>e.type!=="used")),spent=sum(sAll.filter(e=>e.type==="used")),rest=gain-spent;
+  const restDays=Math.round(rest/DAY_HOURS*10)/10;
+  document.getElementById("balYearLabel").textContent=balYear;
+  document.getElementById("balSurplusSummary").innerHTML=
+    `<div class="bal-big ${rest<0?"neg":""}"><small>Преостанува вишок</small><b>${fmtH(rest)}</b><span>≈ ${String(restDays).replace(".",",")} ден (1 ден = ${DAY_HOURS} ч)</span></div>`+
+    `<div class="bal-two"><div><small>Вкупно добиен</small><b>${fmtH(gain)}</b></div><div><small>Искористено</small><b>${fmtH(spent)}</b></div></div>`;
+  const sy=sAll.filter(e=>String(e.date).slice(0,4)===String(balYear)).sort(byDate);
+  const sm={};sy.forEach(e=>{const k=String(e.date).slice(0,7);(sm[k]=sm[k]||[]).push(e);});
+  const sk=Object.keys(sm).sort().reverse();
+  document.getElementById("surplusList").innerHTML=sk.length?sk.map(k=>{
+    const g=sum(sm[k].filter(e=>e.type!=="used")),u=sum(sm[k].filter(e=>e.type==="used"));
+    return `<div class="bal-month"><div class="bal-mh"><span>${escapeHTML(ymName(k))}</span><b>${g?"+"+fmtH(g):""}${g&&u?" · ":""}${u?"−"+fmtH(u):""}</b></div>${sm[k].map(e=>entryRow("surplus",e,e.type==="used"?"Слободен ден":"Вишок")).join("")}</div>`;}).join(""):'<p class="note">Нема записи за '+balYear+'. Додај го првиот запис погоре.</p>';
+  // прекувремена
+  const ot=balData.overtime.filter(e=>String(e.date).slice(0,4)===String(balYear)).sort(byDate);
+  const om={};ot.forEach(e=>{const k=String(e.date).slice(0,7);(om[k]=om[k]||[]).push(e);});
+  const ok=Object.keys(om).sort().reverse();
+  document.getElementById("balOvertimeSummary").innerHTML=`<div class="bal-big"><small>Вкупно прекувремена за ${balYear}</small><b>${fmtH(sum(ot))}</b></div>`;
+  document.getElementById("overtimeList").innerHTML=ok.length?ok.map(k=>`<div class="bal-month"><div class="bal-mh"><span>${escapeHTML(ymName(k))}</span><b>${fmtH(sum(om[k]))}</b></div>${om[k].map(e=>entryRow("overtime",e,"")).join("")}</div>`).join(""):'<p class="note">Нема записи за '+balYear+'.</p>';
+}
+function balSave(sub,rec){
+  if(!/^\d{4}-\d{2}-\d{2}$/.test(rec.date)){balToast("Внеси датум.",true);return false;}
+  if(!(rec.hours>0)||rec.hours>100){balToast("Внеси часови (на пр. 2 или 2:30).",true);return false;}
+  rec.hours=Math.round(rec.hours*100)/100;rec.note=String(rec.note||"").slice(0,120);rec.ts=Date.now();
+  const y=Number(rec.date.slice(0,4));if(y&&y!==balYear){balYear=y;}
+  balRef(sub).add(rec).then(()=>balToast("✓ Зачувано")).catch(err=>balToast("Не се зачува: "+(err.message||"грешка"),true));
+  return true;
+}
+function balAddSurplus(e){if(e)e.preventDefault();
+  const ok=balSave("surplus",{date:document.getElementById("spDate").value,hours:parseH(document.getElementById("spHours").value),type:balSpKind,note:document.getElementById("spNote").value});
+  if(ok){document.getElementById("spNote").value="";document.getElementById("spHours").value=balSpKind==="used"?String(DAY_HOURS):"";}return false;}
+function balAddOvertime(e){if(e)e.preventDefault();
+  const ok=balSave("overtime",{date:document.getElementById("otDate").value,hours:parseH(document.getElementById("otHours").value),note:document.getElementById("otNote").value});
+  if(ok){document.getElementById("otNote").value="";document.getElementById("otHours").value="";}return false;}
+function balDelete(sub,id){if(!confirm("Избриши го записот?"))return;balRef(sub).doc(id).delete().catch(err=>balToast("Не се избриша: "+(err.message||"грешка"),true));}
+
+/* ----- Админ: објава на вишок часови по смена на огласната табла ----- */
+function postSurplusNotice(){
+  if(!requirePin())return;
+  const y=monthDate.getFullYear(),m=monthDate.getMonth();
+  const mn=MK_MONTHS[m]+" "+y;
+  const {stats,adminHours}=computeMonthShiftHours(y,m);
+  const lines=[];for(let n=1;n<=4;n++){const s=stats[n];const ex=s.total-s.holiday-adminHours;lines.push("Смена "+n+": "+(ex>0?"+":"")+ex+" ч");}
+  if(!confirm("Сигурен/на си дека сакаш да ги објавиш вишок часовите за "+mn+" на огласната табла?\n\n"+lines.join("\n")+"\n\nГи гледаат сите корисници."))return;
+  const now=new Date();
+  const text="ВИШОК ЧАСОВИ — "+mn+"\n"+lines.join("\n");
+  notices.unshift({id:"surplus_"+Date.now(),text,ts:now.getTime(),date:now.toLocaleString("mk-MK",{weekday:"short",day:"2-digit",month:"short",hour:"2-digit",minute:"2-digit"})});
+  render(true);saveToCloud(true);
+  balToast("✓ Вишок часовите се објавени на огласната табла");
+}
 /* ===== Табови, мени и страничен панел ===== */
 let currentTab="home";
 function showTab(name,opts){
@@ -2343,6 +2532,7 @@ function openAdminSheet(mode){
 function closeAdminSheet(){
   const sh=document.getElementById("adminSheet");if(sh)sh.classList.remove("show");
   document.body.classList.remove("sheet-open");
+  stopBalance();
   const ed=document.getElementById("editor");if(ed)ed.style.display="none";
   closeDutyReport();
   if(currentTab==="hours")showTab("home");
