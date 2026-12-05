@@ -1005,6 +1005,14 @@ body.shift-day #tabBar .tab-btn.active svg{filter:none}
 .swap-guest .field-status-name,.swap-guest .field-status-name a{color:var(--gt,inherit) !important}
 .swap-guest .swap-badge{margin:0 0 0 3px}
 </style>
+<style id="absent-section-ui">
+.absent-section{margin-top:12px;padding-top:9px;border-top:1px solid color-mix(in srgb,currentColor 30%,transparent)}
+.absent-head{display:flex;align-items:center;gap:8px;margin-bottom:4px;font-size:.78rem;font-weight:700;letter-spacing:.05em;opacity:.85}
+.absent-head b{min-width:20px;padding:0 7px;border-radius:999px;text-align:center;background:rgba(74,222,128,.22);color:#4ade80;font-weight:800;line-height:1.5}
+body.shift-day .absent-head b{color:#166534;background:rgba(22,101,52,.14)}
+.absent-list{display:block}
+.swap-guest{border:0 !important;padding:0 !important;margin:0 !important;border-radius:0 !important}
+</style>
 </head>
 <body>
 <script>document.body.classList.add((new Date().getHours()>=7&&new Date().getHours()<19)?"shift-day":"shift-night");</script>
@@ -1560,11 +1568,7 @@ function names(n){
   const ins=swapInTo(n).filter(i=>!absentHome(i.name)).map(i=>{const h=teamOfPerson(i.name)||n;return `<span class="swap-guest" style="--gc:var(--t${h});--gt:var(--t${h}t)" title="Од смена ${h}">${nameSpan(i.name)}${swapBadge(i.swap)}</span>`;});
   const main=present.concat(ins).join(" • ");
   const gone=team.filter(name=>absent.has(name)&&!outNames.has(name));
-  const goneHtml=gone.length?`<div class="absent-line">${gone.map(name=>{
-    const o=outs.find(x=>x.name===name);
-    const sw=o&&!absent.has(name);
-    const title=sw?(o.role==="a"?"Заменет/а од "+o.swap.b:"Денес дежура во смена "+o.swap.ta+" (замена за "+o.swap.a+")"):"";
-    return `<span class="absent-name${sw?" swapped":""}"${title?` title="${escapeHTML(title)}"`:""}>${nameSpan(name)}</span>`;}).join("")}</div>`:"";
+  const goneHtml=gone.length?`<div class="absent-section"><div class="absent-head"><span>Отсутни</span><b>${gone.length}</b></div><div class="absent-list">${gone.map(nameSpan).join(" • ")}</div></div>`:"";
   const ns=nsNames(n);
   if(!main && !ns && !gone.length) return '<span style="color:#94a3b8">Нема присутни членови</span>';
   return (main||'<span style="color:#94a3b8">Нема присутни членови во Струмица</span>')+ns+goneHtml;
