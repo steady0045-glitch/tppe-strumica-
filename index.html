@@ -1013,6 +1013,11 @@ body.shift-day .absent-head b{color:#166534;background:rgba(22,101,52,.14)}
 .absent-list{display:block}
 .swap-guest{border:0 !important;padding:0 !important;margin:0 !important;border-radius:0 !important}
 </style>
+<style id="no-hscroll">
+/* Декоративните прстени во насловот (640px) ја раширувале страницата хоризонтално на мобилен */
+html,body{max-width:100%;overflow-x:hidden}
+@supports (overflow:clip){html,body{overflow-x:clip}}
+</style>
 </head>
 <body>
 <script>document.body.classList.add((new Date().getHours()>=7&&new Date().getHours()<19)?"shift-day":"shift-night");</script>
