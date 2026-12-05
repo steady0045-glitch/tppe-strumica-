@@ -1295,7 +1295,7 @@ body.shift-day .bal-h.neg{color:#b91c1c}
     <div class="drawer-head"><strong>Мени</strong><button type="button" class="sheet-close" onclick="closeMenu()" aria-label="Затвори"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18"/></svg></button></div>
     <button type="button" class="drawer-item admin-only" onclick="openAdminSheet('editor')"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h9M17 7h3M4 17h3M11 17h9"/><circle cx="15" cy="7" r="2"/><circle cx="9" cy="17" r="2"/></svg><span><b>Уредување</b><small>Состав на смени, возен парк, телефонски броеви</small></span></button>
     <button type="button" class="drawer-item admin-only" onclick="openAdminSheet('report')"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="5" y="4" width="14" height="17" rx="2.2"/><path d="M9 4V3h6v1M8.5 10h7M8.5 13.5h7M8.5 17h4"/></svg><span><b>Дневен извештај</b><small>Интервенции и оперативна состојба</small></span></button>
-    <button type="button" class="drawer-item admin-only" onclick="openAdminSheet('hours')"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="13" r="7.5"/><path d="M12 9v4.2l2.8 1.8"/><path d="M9.5 3h5M12 3v2.5"/></svg><span><b>Часови</b><small>Пресметка на часови по смена</small></span></button>
+    <button type="button" class="drawer-item admin-only" onclick="openAdminSheet('hours')"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="13" r="7.5"/><path d="M12 9v4.2l2.8 1.8"/><path d="M9.5 3h5M12 3v2.5"/></svg><span><b>Работни часови</b><small>Пресметка на часови по смена</small></span></button>
     <button type="button" class="drawer-item" onclick="openBalance()"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7.5A2.5 2.5 0 0 1 6.5 5H18v3"/><path d="M4 7.5V17a2 2 0 0 0 2 2h12.5a1.5 1.5 0 0 0 1.5-1.5v-8A1.5 1.5 0 0 0 18.5 8H6.5A2.5 2.5 0 0 1 4 7.5Z"/><circle cx="16" cy="13.5" r="1.1"/></svg><span><b>Мој Биланс</b><small>Мој вишок часови и прекувремена работа</small></span></button>
     <div class="drawer-user" id="drawerUser"></div>
     <button type="button" class="drawer-item" onclick="doLogout()"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 4.5H6.5A2 2 0 0 0 4.5 6.5v11a2 2 0 0 0 2 2H9"/><path d="M16 8l4 4-4 4M20 12H9.5"/></svg><span><b>Одјава</b><small>Излези од овој уред</small></span></button>
@@ -2522,7 +2522,7 @@ function openAdminSheet(mode){
   if(!requirePin()){window._afterPin=()=>openAdminSheet(mode);return;}
   const sh=document.getElementById("adminSheet");if(!sh)return;
   sh.dataset.mode=mode;
-  document.getElementById("sheetTitle").textContent=mode==="report"?"Дневен извештај":mode==="hours"?"Часови":"Уредување";
+  document.getElementById("sheetTitle").textContent=mode==="report"?"Дневен извештај":mode==="hours"?"Работни часови":"Уредување";
   sh.classList.add("show");document.body.classList.add("sheet-open");
   if(mode==="report"){openDutyReport();}
   else if(mode==="hours"){if(typeof renderMonthHours==="function")renderMonthHours();}
@@ -2537,6 +2537,45 @@ function closeAdminSheet(){
   closeDutyReport();
   if(currentTab==="hours")showTab("home");
 }
+/* ===== Копче „Назад“ на телефонот: затвора слој по слој наместо да излезе од апликацијата ===== */
+const NAV=[];let navIgnore=0,navTrans=false;window.__NAV=NAV;
+const navRaw={openMenu,closeMenu,openAdminSheet,closeAdminSheet,openBalance,openShareSheet,closeShareSheet,showTab};
+function navIsOpen(n){const g=id=>document.getElementById(id);
+  if(n==="menu")return g("menuDrawer").classList.contains("show");
+  if(n==="sheet")return g("adminSheet").classList.contains("show");
+  if(n==="share")return g("shareSheet").classList.contains("show");
+  if(n==="tab")return currentTab!=="home";return false;}
+function navOpen(n){if(NAV.indexOf(n)>=0)return;NAV.push(n);try{history.pushState({tppe:n},"");}catch(e){}}
+function navClosed(n){
+  const i=NAV.lastIndexOf(n);if(i<0)return;
+  if(i!==NAV.length-1){NAV.splice(i,1);return;}
+  NAV.pop();let cnt=1;
+  if(n==="sheet"&&NAV[NAV.length-1]==="menu"&&!navIsOpen("menu")){NAV.pop();cnt=2;}
+  navIgnore++;try{history.go(-cnt);}catch(e){navIgnore--;}
+}
+openMenu=function(){navRaw.openMenu();navOpen("menu");};
+closeMenu=function(){navRaw.closeMenu();if(!navTrans)navClosed("menu");};
+function navSheetWrap(fn){return function(){
+  navTrans=true;try{fn.apply(null,arguments);}finally{navTrans=false;}
+  if(navIsOpen("sheet"))navOpen("sheet");else if(NAV[NAV.length-1]==="menu"&&!navIsOpen("menu"))navClosed("menu");};}
+openAdminSheet=navSheetWrap(navRaw.openAdminSheet);
+openBalance=navSheetWrap(navRaw.openBalance);
+closeAdminSheet=function(){navRaw.closeAdminSheet();navClosed("sheet");};
+openShareSheet=function(t){navRaw.openShareSheet(t);if(navIsOpen("share"))navOpen("share");};
+closeShareSheet=function(){navRaw.closeShareSheet();navClosed("share");};
+showTab=function(name,opts){navRaw.showTab(name,opts);if(currentTab!=="home")navOpen("tab");else navClosed("tab");};
+window.addEventListener("popstate",function(){
+  if(navIgnore>0){navIgnore--;return;}
+  while(NAV.length){
+    const n=NAV.pop();
+    if(!navIsOpen(n))continue;
+    if(n==="share")navRaw.closeShareSheet();
+    else if(n==="sheet"){navRaw.closeAdminSheet();if(NAV[NAV.length-1]==="menu"&&!navIsOpen("menu"))navRaw.openMenu();}
+    else if(n==="menu")navRaw.closeMenu();
+    else if(n==="tab")navRaw.showTab("home");
+    return;
+  }
+});
 document.addEventListener("keydown",e=>{if(e.key==="Escape"){const sh=document.getElementById("adminSheet");if(sh&&sh.classList.contains("show")&&document.getElementById("pinGate").style.display!=="flex")closeAdminSheet();else closeMenu();}});
 function toggleAdminTools(){
   const box=document.getElementById("adminTools"),gear=document.getElementById("adminGear");
