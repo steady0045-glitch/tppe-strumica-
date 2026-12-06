@@ -1090,6 +1090,23 @@ body.shift-day .station-card .st-kind{color:#8a5a00;background:rgba(245,185,66,.
 .st-insta.off{opacity:.55}
 #tabBar .tab-btn span{font-size:.72rem}
 </style>
+<style id="gallery-ui">
+#tabBar .tab-btn .tab-num{display:block;height:26px;line-height:26px;font-weight:800;font-size:1.15rem;letter-spacing:-.04em;font-variant-numeric:tabular-nums;transition:transform .18s ease}
+#tabBar .tab-btn.active .tab-num{transform:scale(1.08)}
+.gal-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:6px;margin:12px 0}
+.gal-th{padding:0;border:0;background:transparent;border-radius:10px;overflow:hidden;aspect-ratio:1;display:block;cursor:pointer;min-height:0}
+.gal-th img{width:100%;height:100%;object-fit:cover;display:block}
+.gal-form{margin-top:12px;display:flex;flex-direction:column;gap:10px}
+.gal-form img{width:100%;max-height:260px;object-fit:contain;border-radius:12px;background:rgba(0,0,0,.06)}
+.gal-actions{display:flex;gap:10px}.gal-actions button{flex:1}
+#galView{display:none;position:fixed;inset:0;z-index:9000;background:rgba(0,0,0,.93);align-items:center;justify-content:center;padding:16px}
+#galView.show{display:flex}
+#galView .gv-in{max-width:min(100%,720px);width:100%;display:flex;flex-direction:column;gap:12px;align-items:center}
+#gvImg{max-width:100%;max-height:68vh;object-fit:contain;border-radius:8px;transition:opacity .2s}
+#gvImg.loading{opacity:.75}
+.gv-meta{color:#eee;text-align:center;font-size:.95rem;line-height:1.4}
+.gv-actions{display:flex;gap:10px}
+</style>
 </head>
 <body>
 <script>document.body.classList.add((new Date().getHours()>=7&&new Date().getHours()<19)?"shift-day":"shift-night");</script>
@@ -1192,7 +1209,24 @@ body.shift-day .station-card .st-kind{color:#8a5a00;background:rgba(245,185,66,.
 <section class="tab-page" id="tab-station" data-tab="station">
 <div class="panel station-card" id="stationMsg"><h2>Порака на денот</h2><div class="st-date" id="stDate"></div><p class="st-text" id="stText"></p><span class="st-kind" id="stKind"></span></div>
 <div class="panel station-card"><h2>Совет за безбедност</h2><p class="st-text" id="stTip"></p></div>
-<div class="panel station-card" id="stInsta"></div>
+<div class="panel station-card" id="galPanel">
+  <h2>Галерија</h2>
+  <p class="note">Само за најавени пожарникари. Слики од интервенции и од станицата.</p>
+  <input type="file" id="galFile" accept="image/*" hidden onchange="galPick(this)">
+  <button type="button" class="green full" id="galAddBtn" onclick="document.getElementById('galFile').click()">Додај слика</button>
+  <div id="galForm" class="gal-form" style="display:none">
+    <img id="galPreview" alt="">
+    <input type="text" id="galCap" maxlength="120" placeholder="Опис (по желба)">
+    <div class="gal-actions"><button type="button" class="green" id="galSend" onclick="galUpload()">Качи</button><button type="button" class="secondary" onclick="galCancel()">Откажи</button></div>
+  </div>
+  <div id="galGrid" class="gal-grid"></div>
+  <button type="button" class="secondary full" id="galMoreBtn" style="display:none" onclick="galLoad(false)">Покажи повеќе</button>
+  <p class="note" id="galInfo"></p>
+</div>
+<div id="galView" role="dialog" aria-modal="true" aria-label="Слика" onclick="if(event.target===this)closePhoto()">
+  <div class="gv-in"><img id="gvImg" alt=""><div id="gvMeta" class="gv-meta"></div>
+  <div class="gv-actions"><button type="button" class="secondary" id="gvDel" style="display:none" onclick="galDelete()">Избриши</button><button type="button" class="green" onclick="closePhoto()">Затвори</button></div></div>
+</div>
 </section>
 <section class="tab-page" id="tab-phones" data-tab="phones">
 <div class="panel"><h2>Важни службени броеви</h2><ul class="phone-list service-list" id="serviceList"></ul></div>
@@ -1333,7 +1367,7 @@ body.shift-day .station-card .st-kind{color:#8a5a00;background:rgba(245,185,66,.
   <button type="button" class="tab-btn active" data-tab="home" onclick="showTab('home')" aria-current="page"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 11.5 12 4l9 7.5"/><path d="M5.5 10v9.5h13V10"/><path d="M10 19.5v-5h4v5"/></svg><span>Дома</span></button>
   <button type="button" class="tab-btn" data-tab="calendar" onclick="showTab('calendar')"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3.5" y="5" width="17" height="15.5" rx="2.5"/><path d="M3.5 10h17M8 3v4M16 3v4"/><path d="M8 14h2M14 14h2M8 17.5h2"/></svg><span>Календар</span></button>
   <button type="button" class="tab-btn" data-tab="phones" onclick="showTab('phones')"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="5.5" y="3" width="14" height="18" rx="2.2"/><circle cx="12.5" cy="10" r="2.5"/><path d="M8.5 16.8c.8-2 2.2-3 4-3s3.2 1 4 3"/><path d="M2.8 7.5h2.7M2.8 12h2.7M2.8 16.5h2.7"/></svg><span>Именик</span></button>
-  <button type="button" class="tab-btn" data-tab="station" onclick="showTab('station')"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3.5 20.5V10.5L12 4l8.5 6.5v10"/><path d="M7.5 20.5v-6.5a1 1 0 0 1 1-1h7a1 1 0 0 1 1 1v6.5"/><path d="M7.5 16.5h9M7.5 18.5h9"/></svg><span>Станица</span></button>
+  <button type="button" class="tab-btn" data-tab="station" onclick="showTab('station')"><span class="tab-num" aria-hidden="true">193</span><span>Станица</span></button>
 </div></nav>
 <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-app-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-firestore-compat.js"></script>
@@ -2533,7 +2567,6 @@ function postSurplusNotice(){
   balToast("✓ Вишок часовите се објавени на огласната табла");
 }
 /* ===== Станица: порака на денот + совет + Инстаграм ===== */
-const STATION_INSTAGRAM="";/* залепи го линкот до профилот, на пр. "https://www.instagram.com/името" */
 const STATION_MSGS=[["Мотивација", "Секој голем чекор започнува со одлука да се тргне. Денес е добар ден за тоа."], ["Поговорка", "Слогата гради, раздорот урива."], ["Мотивација", "Храброста не е отсуство на страв, туку одлука дека нешто друго е поважно."], ["Шега", "Што му вели пожарникарот на огнот? Не е ништо лично, само си ја вршам работата."], ["Поговорка", "Каде има желба, има и начин."], ["Мотивација", "Добриот тим не се познава кога сè оди добро, туку кога е најтешко."], ["Поговорка", "Колку и да е долг патот, започнува со еден чекор."], ["Мотивација", "Малите работи направени секој ден прават голема разлика на крајот."], ["Шега", "Пожарникарите никогаш не се во лоша форма. Најмногу што им се случува е да бидат малку запалени за работа."], ["Поговорка", "Една ласточка пролет не прави."], ["Мотивација", "Не мора да бидеш најсилен. Доволно е да бидеш тој на кого другите можат да сметаат."], ["Мотивација", "Подготвеноста е тивкиот дел од секоја успешна интервенција."], ["Поговорка", "Кој рано рани, две среќи граби."], ["Шега", "Колега: „Кога ти е најтешко на смена?“ Другиот: „Кога некој ќе каже дека е мирно.“"], ["Мотивација", "Денес направи нешто за што утре ќе ти биде благодарно твоето идно јас."], ["Поговорка", "Од малку се станува многу."], ["Мотивација", "Секоја вежба е интервенција во која грешката е бесплатна."], ["Мотивација", "Дисциплината е мостот меѓу целите и резултатите."], ["Поговорка", "Како што ќе си постелеш, така ќе спиеш."], ["Мотивација", "Не го мери денот по тоа колку си направил, туку по тоа колку добро си го направил."], ["Поговорка", "Првин мисли, па говори."], ["Мотивација", "Добро одморен пожарникар е побезбеден пожарникар. Одмори се кога имаш можност."], ["Мотивација", "Љубезноста е најевтиниот начин да се подобри нечиј ден."], ["Шега", "Зошто пожарникарите се добри во шах? Затоа што секогаш знаат кога е време да се реагира."], ["Мотивација", "Силата на тимот е во тоа што секој знае каде е неговото место."], ["Поговорка", "Со трпение се добива сè."], ["Мотивација", "Слушај повеќе отколку што зборуваш. На терен тоа е живот."], ["Мотивација", "Не чекај совршен момент. Започни со тоа што го имаш."], ["Шега", "Пожарникарот му вели на сопругата: „Не се грижи, јас сум секогаш во приправност.“ Таа: „Тогаш замени ја сијалицата.“"], ["Мотивација", "Секоја смена е нова можност да бидеш подобар од вчера."], ["Поговорка", "Работата не е волк, нема да побегне."], ["Мотивација", "Грешките се учители, но само ако ги слушаш."], ["Поговорка", "Пријател во неволја се познава."], ["Мотивација", "Опремата ја проверуваш пред да ти треба, а не кога ти треба."], ["Шега", "Кој го измислил пожарникарскиот стап? Некој што сакал побрзо да стигне до кафето."], ["Мотивација", "Мирот во глас е заразен. Бидете мирни и другите ќе бидат помирни."], ["Поговорка", "Каков е мајсторот, таква е и работата."], ["Мотивација", "Секој чекор напред е напредок, колку и да е мал."], ["Мотивација", "Гордоста доаѓа од работата што ја завршуваш кога никој не те гледа."], ["Шега", "Кажува пожарникар: „Најубавиот звук е алармот.“ Колега: „Втор најубав е кога престанува.“"], ["Мотивација", "Не се споредувај со другите. Споредувај се со вчерашниот себеси."], ["Мотивација", "Зад секоја успешна интервенција стои тим кој се подготвувал за неа."], ["Поговорка", "Кој копа јама на другиот, сам паѓа во неа."], ["Мотивација", "Дури и најтешкиот ден завршува. Издржи го и тој."], ["Мотивација", "Знаењето што го делиш со колегата те прави посилен тим."], ["Поговорка", "Јачината е во единството."], ["Шега", "Пожарникарот отишол кај лекар. Лекарот: „Имате ли некоја навика?“ — „Да, секогаш прв стигнувам.“"], ["Мотивација", "Најдобриот начин да се биде подготвен е да се вежба кога никој не гледа."], ["Мотивација", "Кога ќе помислиш дека не можеш повеќе, сети се зошто си започнал."], ["Поговорка", "Секој почеток е тежок."], ["Мотивација", "Малку повеќе труд денес значи малку помалку грижа утре."], ["Мотивација", "Заедништвото на смена е онаму каде што се раѓаат најдобрите приказни."], ["Поговорка", "Добар збор железни врати отвора."], ["Мотивација", "Благодарноста на еден човек за помош вреди повеќе од било каква титула."], ["Мотивација", "Секој ден е шанса да му помогнеш на некој. Не ја пропуштај."], ["Мотивација", "Не се плаши од тешки денови. Плаши се од денови во кои не си дал ништо."], ["Мотивација", "Сигурноста почнува од малите навики: каска, ракавици, проверка."], ["Поговорка", "Мајка на знаењето е повторувањето."], ["Шега", "Зошто пожарникарите никогаш не се губат? Затоа што секогаш одат по чадот."], ["Мотивација", "Кога некој ќе ти даде совет, слушај. Не мора да го следиш, но слушај."], ["Мотивација", "Совршенството не постои, но подобрувањето е секогаш можно."], ["Поговорка", "Секоја мудрост доаѓа со искуство."], ["Мотивација", "Топла реч на колега може да му го смени целиот ден."], ["Мотивација", "Најголемата победа е онаа кога сите се враќаат дома здрави."], ["Поговорка", "Здравјето е најголемото богатство."], ["Шега", "Пожарникарот не се плаши од огнот. Се плаши само од вториот чај кој е постуден."], ["Мотивација", "Тишината после успешна интервенција е најубав аплауз."], ["Мотивација", "Постојаноста победува талентот кога талентот не е постојан."], ["Поговорка", "Не е сè злато што сјае."], ["Мотивација", "Помогни му на колега денес. Утре можеби ти треба него."], ["Мотивација", "Секоја смена почнува со ново чисто платно. Што ќе нацрташ?"], ["Поговорка", "Како што се викне во шума, така се одѕива."], ["Шега", "Колега вели: „Јас сум миран на терен.“ Втората колега: „Да, додека не ти кажат дека нема ни капка вода.“"], ["Мотивација", "Не прекинувај се кога е тешко. Најдобрите резултати доаѓаат токму тогаш."], ["Мотивација", "Довербата во колегата се гради со години и се докажува во секунди."], ["Поговорка", "Сè мина, и ова ќе помине."], ["Мотивација", "Грижата за другите започнува со грижа за себе: одмор, храна, сон."], ["Мотивација", "Кога другите бегаат од опасноста, ти одиш кон неа. Тоа е причина за гордост."], ["Поговорка", "Кој бара, наоѓа."], ["Шега", "Пожарникарот не плаче кога сече кромид. Тој го гаси кромидот."], ["Мотивација", "Денес бидете благодарни за сите што ги имаат покрај себе на смена."], ["Мотивација", "Знаењето без вежба е само информација. Вежбај."], ["Поговорка", "Пред да почнеш да градиш, знај да копаш темели."], ["Мотивација", "Не се плаши да побараш помош. Тоа е знак на сила, не на слабост."], ["Поговорка", "Две глави се подобри од една."], ["Мотивација", "Најдобрите водачи прво слушаат, па потоа одлучуваат."], ["Мотивација", "Верувај во тимот. Заедно сте посилни од секоја опасност."], ["Мотивација", "Нека денешната смена биде мирна, а ако не е, нека бидеш подготвен."]];
 const STATION_TIPS=["Никогаш не го оставај готвењето без надзор. Повеќето пожари во домовите почнуваат на шпоретот.", "Провери го детекторот за чад еднаш месечно. Батеријата менувај ја барем еднаш годишно.", "Не приклучувај повеќе уреди на еден продолжен кабел. Преоптоварувањето е честа причина за пожар.", "При пожар во затворен простор, движи се ниско. Најмалку чад има близу подот.", "Договорете се со семејството за два излеза од домот и за место на средба надвор.", "Запален маслен оган никогаш не се гаси со вода. Покриј го садот со капак и исклучи го шпоретот.", "Не пуши во кревет и не остави цигара на место каде што може да падне.", "Свеќите држи ги подалеку од завеси и од други запаливи предмети и никогаш не ги остави без надзор.", "Бројот на пожарната служба е 193. Научи ги децата да го знаат.", "Пред да отвориш врата при пожар, допри ја со грб на дланката. Ако е топла, не ја отворај.", "При пожар не користи лифт. Користи ги скалите.", "Ако ти се запали облеката: застани, падни и тркалај се додека не се изгасне.", "Спиј со затворена врата на собата. Затворената врата го забавува ширењето на оган и чад.", "Греалките и печките држи ги најмалку еден метар подалеку од запаливи предмети.", "Исклучи ја пеглата и другите грејни уреди кога излегуваш од дома.", "Мирис на изгорено од струјна табла или приклучок е знак за опасност. Исклучи ја струјата и повикај стручно лице.", "Оџакот и димоводот чисти ги редовно, особено пред сезоната на греење.", "Не пали оган на отворено кога дува силен ветар и никогаш не гори стрништа и суви треви.", "Запалки и палки за кибрит чувај ги надвор од дофат на деца.", "Генератор користи го само на отворено, никогаш во затворен простор. Издувните гасови се отровни.", "Имај огнегасен апарат на видно и пристапно место и знај како се користи.", "При гасење со апарат: извлечи го осигурувачот, насочи кон основата на огнот, стисни и движи од страна на страна.", "Ако чувствуваш мирис на гас: не пали светло, не користи отворен пламен, отвори прозорци и излези надвор.", "Литиумските батерии не полни ги преку ноќ без надзор и користи го оригиналниот полнач.", "Возилото треба да има исправен огнегасен апарат и комплет за прва помош.", "Не блокирај ги излезите и скалите со предмети. При пожар секоја секунда е важна.", "Ако си заробен од чад, затвори ја вратата, запуши ги отворите со влажни крпи и јави се на 193 или 112.", "Пред заминување на пат, провери дали се исклучени апаратите што не ти требаат.", "За време на бура со грмотевици исклучи ги чувствителните електрични апарати.", "Не остави јаглен или жар да тлее. Пред да си одиш, добро изгасни го огнот со вода.", "При пожар прво спаси се себе и јави на 193. Не се враќај по предмети.", "Спрејови и садови под притисок не држи ги блиску до топлина или на сонце.", "Пепелта од печката сместувај ја во метален сад. Може да тлее и до два дена.", "Не ги прекривај грејните тела со облека за сушење.", "Кога ја повикуваш пожарната, кажи јасно: што гори, точна адреса и твој телефонски број.", "Децата не се кријат при пожар. Научи ги да излегуваат надвор и да викнат за помош.", "Старите електрични инсталации треба да ги прегледа стручно лице. Скриените дефекти предизвикуваат пожари.", "Не користи оштетени кабли и приклучоци. Заменувај ги веднаш.", "Новогодишните светилки проверувај ги пред употреба и исклучувај ги кога го напушташ домот.", "Петарди и пиротехника чувај ги подалеку од деца и никогаш не ги пали на затворено.", "На кампување и излет, огнот пали го само на обележани места и не го остави без надзор.", "Знај каде се главниот прекинувач за струја и затворачот за гас во твојот дом."];
 function stationDayNumber(d){d=d||new Date();return Math.floor(Date.UTC(d.getFullYear(),d.getMonth(),d.getDate())/86400000);}
@@ -2544,13 +2577,7 @@ function renderStation(){
   const MKD=["Недела","Понеделник","Вторник","Среда","Четврток","Петок","Сабота"];
   set("stDate",MKD[d.getDay()]+", "+d.getDate()+"."+(d.getMonth()+1)+"."+d.getFullYear());
   set("stText","„"+m[1]+"“");set("stKind",m[0]);set("stTip",t);
-  const box=document.getElementById("stInsta");
-  if(box){
-    const ico='<svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3.5" y="3.5" width="17" height="17" rx="5"/><circle cx="12" cy="12" r="4"/><circle cx="17.2" cy="6.8" r=".9"/></svg>';
-    box.innerHTML=STATION_INSTAGRAM
-      ?'<a class="st-insta" href="'+STATION_INSTAGRAM+'" target="_blank" rel="noopener noreferrer">'+ico+'<span><b>Галерија на Инстаграм</b><small>Отвори ги сликите и видеата од станицата</small></span></a>'
-      :'<div class="st-insta off">'+ico+'<span><b>Галерија на Инстаграм</b><small>Наскоро</small></span></div>';
-  }
+  if(typeof galEnter==="function")galEnter();
 }
 document.addEventListener("visibilitychange",()=>{if(!document.hidden&&currentTab==="station")renderStation();});
 /* Допир на сликата во заглавието: се претопува во реална фотографија и по неколку секунди се враќа */
@@ -2562,6 +2589,118 @@ function toggleRealArt(){
   w.classList.add("real");
   realArtTimer=setTimeout(()=>w.classList.remove("real"),5000);
 }
+/* ===== Галерија (внатрешна): слики во Firestore, само за најавени ===== */
+const GAL_MAX=800,GAL_PAGE=40;
+let galItems=[],galLast=null,galFile=null,galLoadedAt=0,galBusy=false,galCur=null;
+function galOwner(){const u=auth.currentUser;const e=String((u&&u.email)||"").toLowerCase();return e.split("@")[0]||"";}
+const GAL_OK=/^data:image\/jpeg;base64,[A-Za-z0-9+\/=]+$/;
+function galName(o){return o?o.charAt(0).toUpperCase()+o.slice(1):"";}
+function galCanDelete(it){return !!it&&(!!window.IS_ADMIN||it.owner===galOwner());}
+function galEnter(){if(Date.now()-galLoadedAt>60000)galLoad(true);}
+async function galLoad(reset){
+  if(galBusy)return;galBusy=true;
+  const info=document.getElementById("galInfo");
+  try{
+    if(reset){galItems=[];galLast=null;}
+    let q=db.collection("stationThumbs").orderBy("ts","desc").limit(GAL_PAGE);
+    if(!reset&&galLast)q=q.startAfter(galLast);
+    const snap=await q.get();
+    snap.docs.forEach(d=>galItems.push(Object.assign({id:d.id},d.data())));
+    galLast=snap.docs.length?snap.docs[snap.docs.length-1]:galLast;
+    galLoadedAt=Date.now();
+    document.getElementById("galMoreBtn").style.display=snap.docs.length===GAL_PAGE?"block":"none";
+    renderGallery();
+    if(window.IS_ADMIN&&reset)galMaintain();
+  }catch(e){console.warn("Gallery:",e);if(info)info.textContent="Галеријата не може да се вчита: "+(e.message||"грешка");}
+  galBusy=false;
+}
+function renderGallery(){
+  const g=document.getElementById("galGrid");if(!g)return;
+  g.innerHTML=galItems.length?galItems.filter(it=>GAL_OK.test(String(it.t))).map(it=>`<button type="button" class="gal-th" onclick="openPhoto('${String(it.id).replace(/[^\w-]/g,"")}')" aria-label="Отвори слика"><img src="${it.t}" alt="" loading="lazy"></button>`).join(""):'<p class="note" style="grid-column:1/-1">Сè уште нема слики. Додај ја првата.</p>';
+}
+async function galMaintain(){
+  try{
+    const m=await db.collection("stationMeta").doc("count").get();
+    const n=m.exists?(m.data().n||0):0;
+    const info=document.getElementById("galInfo");if(info)info.textContent="Слики: "+n+" од "+GAL_MAX+" (администратор)";
+    if(n>GAL_MAX){
+      const k=n-GAL_MAX;
+      const old=await db.collection("stationThumbs").orderBy("ts","asc").limit(k).get();
+      const b=db.batch();
+      old.docs.forEach(d=>{b.delete(db.collection("stationThumbs").doc(d.id));b.delete(db.collection("stationPhotos").doc(d.id));});
+      b.set(db.collection("stationMeta").doc("count"),{n:firebase.firestore.FieldValue.increment(-old.docs.length)},{merge:true});
+      await b.commit();galLoad(true);
+    }
+  }catch(e){console.warn("Gallery maintain:",e);}
+}
+function galPick(inp){
+  const f=inp.files&&inp.files[0];inp.value="";if(!f)return;
+  if(!/^image\//.test(f.type)){balToast("Избери слика.",true);return;}
+  galFile=f;
+  const pv=document.getElementById("galPreview");try{if(pv.dataset.u)URL.revokeObjectURL(pv.dataset.u);}catch(e){}
+  const u=URL.createObjectURL(f);pv.dataset.u=u;pv.src=u;
+  document.getElementById("galCap").value="";
+  document.getElementById("galForm").style.display="block";document.getElementById("galAddBtn").style.display="none";
+}
+function galCancel(){galFile=null;document.getElementById("galForm").style.display="none";document.getElementById("galAddBtn").style.display="block";}
+function galCompress(file,maxSide,q,maxBytes){
+  return new Promise((res,rej)=>{
+    const img=new Image(),u=URL.createObjectURL(file);
+    img.onload=()=>{
+      URL.revokeObjectURL(u);
+      const sc=Math.min(1,maxSide/Math.max(img.naturalWidth,img.naturalHeight));
+      const w=Math.max(1,Math.round(img.naturalWidth*sc)),h=Math.max(1,Math.round(img.naturalHeight*sc));
+      const c=document.createElement("canvas");c.width=w;c.height=h;c.getContext("2d").drawImage(img,0,0,w,h);
+      let out=c.toDataURL("image/jpeg",q);
+      while(maxBytes&&out.length>maxBytes&&q>0.4){q-=0.08;out=c.toDataURL("image/jpeg",q);}
+      res(out);
+    };
+    img.onerror=()=>{URL.revokeObjectURL(u);rej(new Error("Сликата не може да се прочита."));};
+    img.src=u;
+  });
+}
+async function galUpload(){
+  if(!galFile||galBusy)return;
+  const owner=galOwner();if(!owner){balToast("Најави се.",true);return;}
+  const btn=document.getElementById("galSend");btn.disabled=true;btn.textContent="Се качува...";
+  try{
+    const full=await galCompress(galFile,1280,0.72,300000);
+    const thumb=await galCompress(galFile,240,0.7,30000);
+    if(full.length>650000)throw new Error("Сликата е преголема.");
+    const id=Date.now().toString(36)+Math.random().toString(36).slice(2,6),ts=Date.now();
+    const cap=String(document.getElementById("galCap").value||"").slice(0,120);
+    const b=db.batch();
+    b.set(db.collection("stationThumbs").doc(id),{t:thumb,ts,owner,cap});
+    b.set(db.collection("stationPhotos").doc(id),{img:full,ts,owner});
+    b.set(db.collection("stationMeta").doc("count"),{n:firebase.firestore.FieldValue.increment(1)},{merge:true});
+    await b.commit();
+    galCancel();balToast("✓ Сликата е качена");galLoad(true);
+  }catch(e){balToast("Не се качи: "+(e.message||"грешка"),true);}
+  btn.disabled=false;btn.textContent="Качи";
+}
+function openPhoto(id){
+  const it=galItems.find(x=>x.id===id);if(!it)return;galCur=it;
+  const v=document.getElementById("galView"),img=document.getElementById("gvImg");
+  img.src=GAL_OK.test(String(it.t))?it.t:"";img.classList.add("loading");
+  const d=new Date(it.ts);
+  document.getElementById("gvMeta").innerHTML='<b>'+escapeHTML(galName(it.owner))+'</b> · '+d.getDate()+"."+(d.getMonth()+1)+"."+d.getFullYear()+(it.cap?'<br>'+escapeHTML(it.cap):'');
+  document.getElementById("gvDel").style.display=galCanDelete(it)?"inline-block":"none";
+  v.classList.add("show");
+  db.collection("stationPhotos").doc(id).get().then(s=>{if(galCur&&galCur.id===id&&s.exists&&GAL_OK.test(String(s.data().img))){img.src=s.data().img;}img.classList.remove("loading");}).catch(()=>img.classList.remove("loading"));
+}
+function closePhoto(){const v=document.getElementById("galView");if(v)v.classList.remove("show");galCur=null;}
+async function galDelete(){
+  const it=galCur;if(!it||!galCanDelete(it))return;
+  if(!confirm("Избриши ја сликата?"))return;
+  try{
+    const b=db.batch();
+    b.delete(db.collection("stationThumbs").doc(it.id));b.delete(db.collection("stationPhotos").doc(it.id));
+    b.set(db.collection("stationMeta").doc("count"),{n:firebase.firestore.FieldValue.increment(-1)},{merge:true});
+    await b.commit();
+    closePhoto();balToast("✓ Избришано");galLoad(true);
+  }catch(e){balToast("Не се избриша: "+(e.message||"грешка"),true);}
+}
+document.addEventListener("keydown",e=>{if(e.key==="Escape")closePhoto();});
 /* ===== Табови, мени и страничен панел ===== */
 let currentTab="home";
 function showTab(name,opts){
@@ -2599,11 +2738,12 @@ function closeAdminSheet(){
 }
 /* ===== Копче „Назад“ на телефонот: затвора слој по слој наместо да излезе од апликацијата ===== */
 const NAV=[];let navIgnore=0,navTrans=false;window.__NAV=NAV;
-const navRaw={openMenu,closeMenu,openAdminSheet,closeAdminSheet,openBalance,openShareSheet,closeShareSheet,showTab};
+const navRaw={openMenu,closeMenu,openAdminSheet,closeAdminSheet,openBalance,openShareSheet,closeShareSheet,showTab,closePhoto,openPhoto};
 function navIsOpen(n){const g=id=>document.getElementById(id);
   if(n==="menu")return g("menuDrawer").classList.contains("show");
   if(n==="sheet")return g("adminSheet").classList.contains("show");
   if(n==="share")return g("shareSheet").classList.contains("show");
+  if(n==="photo")return g("galView").classList.contains("show");
   if(n==="tab")return currentTab!=="home";return false;}
 function navOpen(n){if(NAV.indexOf(n)>=0)return;NAV.push(n);try{history.pushState({tppe:n},"");}catch(e){}}
 function navClosed(n){
@@ -2623,13 +2763,16 @@ openBalance=navSheetWrap(navRaw.openBalance);
 closeAdminSheet=function(){navRaw.closeAdminSheet();navClosed("sheet");};
 openShareSheet=function(t){navRaw.openShareSheet(t);if(navIsOpen("share"))navOpen("share");};
 closeShareSheet=function(){navRaw.closeShareSheet();navClosed("share");};
+openPhoto=function(id){navRaw.openPhoto(id);if(navIsOpen("photo"))navOpen("photo");};
+closePhoto=function(){navRaw.closePhoto();navClosed("photo");};
 showTab=function(name,opts){navRaw.showTab(name,opts);if(currentTab!=="home")navOpen("tab");else navClosed("tab");};
 window.addEventListener("popstate",function(){
   if(navIgnore>0){navIgnore--;return;}
   while(NAV.length){
     const n=NAV.pop();
     if(!navIsOpen(n))continue;
-    if(n==="share")navRaw.closeShareSheet();
+    if(n==="photo")navRaw.closePhoto();
+    else if(n==="share")navRaw.closeShareSheet();
     else if(n==="sheet"){navRaw.closeAdminSheet();if(NAV[NAV.length-1]==="menu"&&!navIsOpen("menu"))navRaw.openMenu();}
     else if(n==="menu")navRaw.closeMenu();
     else if(n==="tab")navRaw.showTab("home");
