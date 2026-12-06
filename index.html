@@ -1074,7 +1074,7 @@ body.shift-day .bal-h.neg{color:#b91c1c}
 .art-wrap .header-art{display:block;width:100%;height:auto;margin:0;pointer-events:none;user-select:none;-webkit-user-drag:none;transition:opacity .8s ease}
 body.shift-day .art-wrap .header-art{filter:brightness(.52) saturate(1.35) contrast(1.1)}
 @media (prefers-reduced-motion:no-preference){.art-wrap{animation:artIn .9s ease both}}
-.art-real{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;border-radius:14px;opacity:0;pointer-events:none;transition:opacity .8s ease;box-shadow:0 6px 22px rgba(0,0,0,.45)}
+.art-real{position:absolute;left:0;bottom:0;width:100%;height:100%;object-fit:contain;object-position:center bottom;opacity:0;pointer-events:none;transition:opacity .8s ease;filter:drop-shadow(0 5px 8px rgba(0,0,0,.35))}
 .art-wrap.real .art-real{opacity:1}
 .art-wrap.real .header-art{opacity:0}
 @media (prefers-reduced-motion:reduce){.art-real,.art-wrap .header-art{transition:none}}
@@ -1133,7 +1133,7 @@ body.shift-day .station-card .st-kind{color:#8a5a00;background:rgba(245,185,66,.
   </div>
   <h1>ТППЕ СТРУМИЦА</h1>
   <div class="welcome" aria-label="Еден тим - Една мисија"><span class="w1">Еден тим</span><span class="w2">Една мисија</span></div>
-  <div class="art-wrap" id="artWrap" role="button" tabindex="0" aria-label="Допри за реална слика на станицата" onclick="toggleRealArt()" onkeydown="if(event.key==='Enter'||event.key===' '){event.preventDefault();toggleRealArt();}"><img class="header-art" src="splash/splash-art.png" alt="" aria-hidden="true" draggable="false"><img class="art-real" src="splash/building-real.jpg" alt="Станицата ноќе" draggable="false"></div>
+  <div class="art-wrap" id="artWrap" role="button" tabindex="0" aria-label="Допри за реална слика на станицата" onclick="toggleRealArt()" onkeydown="if(event.key==='Enter'||event.key===' '){event.preventDefault();toggleRealArt();}"><img class="header-art" src="splash/splash-art.png" alt="" aria-hidden="true" draggable="false"><img class="art-real" src="splash/building-real.webp" alt="Станицата ноќе" draggable="false"></div>
 </header>
 <div id="syncStatus">Се поврзува...</div>
 <div id="alarmBanner"><div class="alarm-banner-title">Интервенција во тек</div><div id="alarmBannerList"></div><button type="button" id="alarmShareBtn" class="alarm-share" onclick="shareAlarm()">Испрати во група</button><div class="alarm-banner-detail" id="alarmLocationLine">Место: <span id="alarmLocationText"></span></div><div class="alarm-banner-detail" id="alarmDetailsLine">Што гори / опис: <span id="alarmDetailsText"></span></div><iframe id="alarmMap" title="Мапа на интервенцијата" loading="lazy" referrerpolicy="no-referrer-when-downgrade" allowfullscreen></iframe><div class="note" style="color:#fecaca;margin-top:6px">📍 Локација на интервенцијата · <a id="alarmMapLink" href="#" target="_blank" rel="noopener" style="color:#fff;text-decoration:underline">Отвори во Google Maps</a></div></div>
