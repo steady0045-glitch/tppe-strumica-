@@ -1,6 +1,9 @@
 <!DOCTYPE html>
 <html lang="mk">
 <head>
+<!-- © 2026 Ovardz. Сите права се задржани. All rights reserved. Contact: ovardz@gmail.com -->
+<meta name="author" content="Ovardz">
+<meta name="copyright" content="© 2026 Ovardz. All rights reserved.">
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
 <meta name="theme-color" content="#0c0e11">
@@ -1108,6 +1111,11 @@ body.shift-day .station-card .st-kind{color:#8a5a00;background:rgba(245,185,66,.
 .gv-actions{display:flex;gap:10px}
 </style>
 <style id="cup-ui">#tabBar .tab-btn .cup-ico{width:30px;height:30px;margin:-2px 0 -3px}</style>
+<style id="credit-ui">
+.drawer-credit{margin-top:auto;padding:14px 4px 2px;text-align:center;font-size:.72rem;line-height:1.6;color:var(--muted,#9aa3ae);opacity:.8;display:flex;flex-direction:column;gap:0}
+.drawer-credit a{color:inherit;text-decoration:none;border-bottom:1px solid transparent;align-self:center}
+.drawer-credit a:hover,.drawer-credit a:focus-visible{border-bottom-color:currentColor}
+</style>
 </head>
 <body>
 <script>document.body.classList.add((new Date().getHours()>=7&&new Date().getHours()<19)?"shift-day":"shift-night");</script>
@@ -1362,6 +1370,7 @@ body.shift-day .station-card .st-kind{color:#8a5a00;background:rgba(245,185,66,.
     <button type="button" class="drawer-item" onclick="openBalance()"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7.5A2.5 2.5 0 0 1 6.5 5H18v3"/><path d="M4 7.5V17a2 2 0 0 0 2 2h12.5a1.5 1.5 0 0 0 1.5-1.5v-8A1.5 1.5 0 0 0 18.5 8H6.5A2.5 2.5 0 0 1 4 7.5Z"/><circle cx="16" cy="13.5" r="1.1"/></svg><span><b>Мој Биланс</b><small>Мој вишок часови и прекувремена работа</small></span></button>
     <div class="drawer-user" id="drawerUser"></div>
     <button type="button" class="drawer-item" onclick="doLogout()"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 4.5H6.5A2 2 0 0 0 4.5 6.5v11a2 2 0 0 0 2 2H9"/><path d="M16 8l4 4-4 4M20 12H9.5"/></svg><span><b>Одјава</b><small>Излези од овој уред</small></span></button>
+    <div class="drawer-credit"><span>© 2026 Ovardz · Сите права се задржани</span><a href="mailto:ovardz@gmail.com">ovardz@gmail.com</a></div>
   </nav>
 </div>
 <nav id="tabBar" aria-label="Главна навигација"><div class="tabbar-in">
