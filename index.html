@@ -1116,6 +1116,11 @@ body.shift-day .station-card .st-kind{color:#8a5a00;background:rgba(245,185,66,.
 .drawer-credit a{color:inherit;text-decoration:none;border-bottom:1px solid transparent;align-self:center}
 .drawer-credit a:hover,.drawer-credit a:focus-visible{border-bottom-color:currentColor}
 </style>
+<style id="polish-ui">
+header#mainHeader{padding-bottom:14px !important}
+@media (min-width:900px){header#mainHeader{padding-bottom:24px !important}}
+#tabBar .tab-btn .cup-ico{width:28px;height:28px;margin:-1px 0 -2px}
+</style>
 </head>
 <body>
 <script>document.body.classList.add((new Date().getHours()>=7&&new Date().getHours()<19)?"shift-day":"shift-night");</script>
@@ -2017,7 +2022,7 @@ function updateCurrentDuty(){
   // Цртај повторно само ако се променила содржината (инаку анимациите трепкаат секоја секунда)
   const _cc=document.getElementById("currentContent");
   if(_cc.__html!==_ccHtml){_cc.innerHTML=_ccHtml;_cc.__html=_ccHtml;}
-  document.getElementById("liveClock").textContent=now.toLocaleString("mk-MK",{weekday:"long",day:"2-digit",month:"long",hour:"2-digit",minute:"2-digit",second:"2-digit"});
+  document.getElementById("liveClock").textContent=mkDT(now,{weekday:"long",day:"2-digit",month:"long",time:true,seconds:true});
 }
 
 function shiftCard(title,s){
@@ -2083,6 +2088,18 @@ function togglePhoneList(){
   tog.classList.toggle("open",open);
   if(hint) hint.style.display=open?"none":"";
 }
+/* Македонски датуми, независно од јазикот на уредот */
+const MKW_L=["недела","понеделник","вторник","среда","четврток","петок","сабота"],MKW_S=["нед","пон","вто","сре","чет","пет","саб"];
+const MKM_L=["јануари","февруари","март","април","мај","јуни","јули","август","септември","октомври","ноември","декември"],MKM_S=["јан","фев","мар","апр","мај","јун","јул","авг","сеп","окт","ное","дек"];
+function mkDT(d,o){o=o||{};const p=n=>String(n).padStart(2,"0");const parts=[];
+  if(o.weekday)parts.push((o.weekday==="short"?MKW_S:MKW_L)[d.getDay()]);
+  const dm=[];if(o.day)dm.push(o.day==="2-digit"?p(d.getDate()):d.getDate());
+  if(o.month)dm.push((o.month==="short"?MKM_S:MKM_L)[d.getMonth()]);
+  if(o.year)dm.push(d.getFullYear());
+  let out=parts.length?parts.join(" ")+(dm.length||o.time?", ":""):"";
+  out+=dm.join(" ");
+  if(o.time){out+=(dm.length?", ":"")+p(d.getHours())+":"+p(d.getMinutes())+(o.seconds?":"+p(d.getSeconds()):"");}
+  return out;}
 function showToast(msg, isErr){
   const t=document.getElementById("toast");
   if(!t){alert(msg);return;}
@@ -2133,7 +2150,7 @@ function saveAbsencesToCloud(){
 function render(admin){
   const val=document.getElementById("date").value;if(!val)return;
   const [y,m,d]=val.split("-").map(Number),date=new Date(y,m-1,d);
-  document.getElementById("dateLabel").textContent=date.toLocaleDateString("mk-MK",{weekday:"long",day:"2-digit",month:"long",year:"numeric"}).replace(/\s*г\.?$/i,"");
+  document.getElementById("dateLabel").textContent=mkDT(date,{weekday:"long",day:"2-digit",month:"long",year:true});
   // Дневна/ноќна детали се прикажуваат во LIVE делот
   const res=document.getElementById("results");
   if(res) res.innerHTML="";
@@ -2186,7 +2203,7 @@ function renderMonthHours(){
   if(!box) return;
   const y=monthDate.getFullYear(),m=monthDate.getMonth();
   const {stats, adminHours, adminDays}=computeMonthShiftHours(y,m);
-  const monthName=monthDate.toLocaleDateString("mk-MK",{month:"long",year:"numeric"}).replace(/\s*г\.?$/i,"");
+  const monthName=mkDT(monthDate,{month:"long",year:true});
   const monthLabel=document.getElementById("monthHoursLabel");
   if(monthLabel) monthLabel.textContent=monthName;
   let html="<table style='width:100%;font-size:.8rem;border-collapse:collapse;text-align:center'><thead><tr>"+
@@ -2210,7 +2227,7 @@ function renderMonthHours(){
 }
 function drawCalendar(){
   const y=monthDate.getFullYear(),m=monthDate.getMonth();
-  document.getElementById("monthLabel").textContent=monthDate.toLocaleDateString("mk-MK",{month:"long",year:"numeric"}).replace(/\s*г\.?$/i,"");
+  document.getElementById("monthLabel").textContent=mkDT(monthDate,{month:"long",year:true});
   let html="<tr><th>Датум</th><th>Ден</th><th>Ноќ</th></tr>";
   const days=new Date(y,m+1,0).getDate(),selected=document.getElementById("date").value;
   for(let d=1;d<=days;d++){
@@ -2323,7 +2340,7 @@ function logInterventionSnapshot(interventionId,startedAt,ts,withAbsences){
 // ===== Испраќање во група (Viber / Telegram / WhatsApp) =====
 // Без сервер: користи го менито за споделување на телефонот; на компјутер нуди директни врски.
 function interventionShareLines(it,index,total){
-  const t=it.startedAt?new Date(it.startedAt).toLocaleTimeString("mk-MK",{hour:"2-digit",minute:"2-digit"}):"";
+  const t=it.startedAt?mkDT(new Date(it.startedAt),{time:true}):"";
   const q=encodeURIComponent((it.location||"")+", Strumica, North Macedonia");
   const head=total>1?("Интервенција "+(index+1)+":"):"";
   return [head,
@@ -2462,7 +2479,7 @@ function addNotice(){
   const text=(ta.value||"").trim();
   if(!text){alert("Напиши соопштение.");return;}
   const now=new Date();
-  notices.unshift({id:"n"+Date.now(),text,ts:now.getTime(),date:now.toLocaleString("mk-MK",{weekday:"short",day:"2-digit",month:"short",hour:"2-digit",minute:"2-digit"})});
+  notices.unshift({id:"n"+Date.now(),text,ts:now.getTime(),date:mkDT(now,{weekday:"short",day:"2-digit",month:"short",time:true})});
   ta.value="";render(true);saveToCloud();
 }
 function deleteNotice(id){
@@ -2572,7 +2589,7 @@ function postSurplusNotice(){
   if(!confirm("Сигурен/на си дека сакаш да ги објавиш вишок часовите за "+mn+" на огласната табла?\n\n"+lines.join("\n")+"\n\nГи гледаат сите корисници."))return;
   const now=new Date();
   const text="ВИШОК ЧАСОВИ — "+mn+"\n"+lines.join("\n");
-  notices.unshift({id:"surplus_"+Date.now(),text,ts:now.getTime(),date:now.toLocaleString("mk-MK",{weekday:"short",day:"2-digit",month:"short",hour:"2-digit",minute:"2-digit"})});
+  notices.unshift({id:"surplus_"+Date.now(),text,ts:now.getTime(),date:mkDT(now,{weekday:"short",day:"2-digit",month:"short",time:true})});
   render(true);saveToCloud(true);
   balToast("✓ Вишок часовите се објавени на огласната табла");
 }
@@ -2941,8 +2958,8 @@ if("serviceWorker" in navigator){window.addEventListener("load",()=>navigator.se
   const locale='mk-MK';
   function tick(){
     const now=new Date();
-    timeEl.textContent=new Intl.DateTimeFormat(locale,{hour:'2-digit',minute:'2-digit',second:'2-digit',hour12:false}).format(now);
-    dateEl.textContent=new Intl.DateTimeFormat(locale,{weekday:'long',day:'numeric',month:'long',year:'numeric'}).format(now);
+    timeEl.textContent=mkDT(now,{time:true,seconds:true});
+    dateEl.textContent=mkDT(now,{weekday:'long',day:'numeric',month:'long',year:true});
   }
   tick();setInterval(tick,1000);
   const weatherCodes={0:['☀️','Ведро'],1:['🌤️','Претежно ведро'],2:['⛅','Променливо облачно'],3:['☁️','Облачно'],45:['🌫️','Магла'],48:['🌫️','Магла'],51:['🌦️','Слабо росење'],53:['🌦️','Росење'],55:['🌧️','Силно росење'],61:['🌧️','Слаб дожд'],63:['🌧️','Дожд'],65:['🌧️','Обилен дожд'],71:['🌨️','Слаб снег'],73:['🌨️','Снег'],75:['❄️','Обилен снег'],80:['🌦️','Пороен дожд'],81:['🌧️','Пороен дожд'],82:['⛈️','Силен пороен дожд'],95:['⛈️','Грмотевици'],96:['⛈️','Град'],99:['⛈️','Силен град']};
@@ -3015,16 +3032,16 @@ function renderDailyInterventions(){
     related.forEach(e=>{const k=e.kind;if(people[k]&&e.active)people[k].add(e.name);});
     const names=(k)=>[...people[k]].join(", ")||"—";
     const dutyTeam=Number(it.dutyTeam)||dutyTeamAt(it.ts);
-    return `<div class="daily-intervention team-${dutyTeam}"><strong>${i+1}. ${escapeDaily(it.place||"Место не е наведено")} · Смена ${dutyTeam}</strong><div class="di-meta"><b>Што гори / настан:</b> ${escapeDaily(it.burning||"Не е наведено")}</div><div class="di-meta">Почеток: ${new Date(it.ts).toLocaleTimeString("mk-MK",{hour:"2-digit",minute:"2-digit"})}${ended?" · Крај: "+new Date(ended.ts).toLocaleTimeString("mk-MK",{hour:"2-digit",minute:"2-digit"}):" · Во тек"}</div><div class="di-meta"><b>На терен:</b> ${escapeDaily(names("field"))}</div><div class="di-meta"><b>Повикани:</b> ${escapeDaily(names("called"))}</div><div class="di-meta"><b>Возила:</b> ${escapeDaily(names("vehicle"))}</div></div>`;
+    return `<div class="daily-intervention team-${dutyTeam}"><strong>${i+1}. ${escapeDaily(it.place||"Место не е наведено")} · Смена ${dutyTeam}</strong><div class="di-meta"><b>Што гори / настан:</b> ${escapeDaily(it.burning||"Не е наведено")}</div><div class="di-meta">Почеток: ${mkDT(new Date(it.ts),{time:true})}${ended?" · Крај: "+mkDT(new Date(ended.ts),{time:true}):" · Во тек"}</div><div class="di-meta"><b>На терен:</b> ${escapeDaily(names("field"))}</div><div class="di-meta"><b>Повикани:</b> ${escapeDaily(names("called"))}</div><div class="di-meta"><b>Возила:</b> ${escapeDaily(names("vehicle"))}</div></div>`;
   }).join("");
 }
 function buildDutyReportText(){
   const date=dailyReportDateValue||localISODate();
   const [yy,mm,dd]=date.split("-").map(Number);
-  const dateLabel=new Date(yy,mm-1,dd).toLocaleDateString("mk-MK",{weekday:"long",year:"numeric",month:"long",day:"2-digit"});
+  const dateLabel=mkDT(new Date(yy,mm-1,dd),{weekday:"long",day:"2-digit",month:"long",year:true});
   const events=(dailyActivityEvents||[]).slice().sort((a,b)=>(a.ts||0)-(b.ts||0));
   const starts=events.filter(e=>e.kind==="alarm_start");
-  const hm=(ts)=>new Date(ts).toLocaleTimeString("mk-MK",{hour:"2-digit",minute:"2-digit"});
+  const hm=(ts)=>mkDT(new Date(ts),{time:true});
   const absState={};events.filter(e=>e.kind==="absence").forEach(e=>{absState[e.name]=!!e.active;});
   const absent=Object.keys(absState).filter(n=>absState[n]);
   const lines=["ТППЕ СТРУМИЦА — ДНЕВЕН ИЗВЕШТАЈ","Датум: "+dateLabel,"","ВКУПНО ИНТЕРВЕНЦИИ: "+starts.length];
@@ -3074,7 +3091,7 @@ function publishDutyReport(){
   const text=window._lastDutyReport||buildDutyReportText();
   const team=Number(window._lastDutyReportTeam)||dutyTeamAt(Date.now());
   const now=new Date();
-  notices.unshift({id:"report_"+Date.now(),text,ts:now.getTime(),date:now.toLocaleString("mk-MK",{weekday:"short",day:"2-digit",month:"short",hour:"2-digit",minute:"2-digit"}),colorTeam:team,source:"dailyReport"});
+  notices.unshift({id:"report_"+Date.now(),text,ts:now.getTime(),date:mkDT(now,{weekday:"short",day:"2-digit",month:"short",time:true}),colorTeam:team,source:"dailyReport"});
   render(!!window.IS_ADMIN);
   saveToCloud(true);
   if(typeof showToast==="function")showToast("✓ Дневниот извештај е објавен на огласната табла");
