@@ -1067,6 +1067,29 @@ body.shift-day .bal-h.pos{color:#166534}
 body.shift-day .bal-h.neg{color:#b91c1c}
 .pub-box{margin-top:6px}
 </style>
+<style id="station-ui">
+.art-wrap{position:relative;display:block;align-self:center;width:min(100%,560px);margin:6px auto 0;cursor:pointer;-webkit-tap-highlight-color:transparent;border-radius:14px;outline:none}
+.art-wrap:focus-visible{box-shadow:0 0 0 3px var(--amber,#f5b942)}
+@media (min-width:900px){.art-wrap{width:min(46%,640px);margin-top:2px}}
+.art-wrap .header-art{display:block;width:100%;height:auto;margin:0;pointer-events:none;user-select:none;-webkit-user-drag:none;transition:opacity .8s ease}
+body.shift-day .art-wrap .header-art{filter:brightness(.52) saturate(1.35) contrast(1.1)}
+@media (prefers-reduced-motion:no-preference){.art-wrap{animation:artIn .9s ease both}}
+.art-real{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;border-radius:14px;opacity:0;pointer-events:none;transition:opacity .8s ease;box-shadow:0 6px 22px rgba(0,0,0,.45)}
+.art-wrap.real .art-real{opacity:1}
+.art-wrap.real .header-art{opacity:0}
+@media (prefers-reduced-motion:reduce){.art-real,.art-wrap .header-art{transition:none}}
+.station-card .st-date{font-size:.85rem;opacity:.7;margin:-2px 0 8px}
+.station-card .st-text{font-size:1.12rem;line-height:1.5;margin:6px 0 10px}
+.station-card .st-kind{display:inline-block;font-size:.8rem;font-weight:700;padding:3px 10px;border-radius:999px;background:rgba(245,185,66,.18);color:var(--amber,#f5b942)}
+body.shift-day .station-card .st-kind{color:#8a5a00;background:rgba(245,185,66,.3)}
+.st-insta{display:flex;align-items:center;gap:14px;text-decoration:none;color:inherit;min-height:56px}
+.st-insta svg{width:34px;height:34px;flex:none;fill:none;stroke:currentColor;stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round}
+.st-insta span{display:flex;flex-direction:column;gap:2px}
+.st-insta b{font-size:1.02rem}
+.st-insta small{opacity:.7;font-size:.85rem}
+.st-insta.off{opacity:.55}
+#tabBar .tab-btn span{font-size:.72rem}
+</style>
 </head>
 <body>
 <script>document.body.classList.add((new Date().getHours()>=7&&new Date().getHours()<19)?"shift-day":"shift-night");</script>
@@ -1110,7 +1133,7 @@ body.shift-day .bal-h.neg{color:#b91c1c}
   </div>
   <h1>ТППЕ СТРУМИЦА</h1>
   <div class="welcome" aria-label="Еден тим - Една мисија"><span class="w1">Еден тим</span><span class="w2">Една мисија</span></div>
-  <img class="header-art" src="splash/splash-art.png" alt="" aria-hidden="true" draggable="false">
+  <div class="art-wrap" id="artWrap" role="button" tabindex="0" aria-label="Допри за реална слика на станицата" onclick="toggleRealArt()" onkeydown="if(event.key==='Enter'||event.key===' '){event.preventDefault();toggleRealArt();}"><img class="header-art" src="splash/splash-art.png" alt="" aria-hidden="true" draggable="false"><img class="art-real" src="splash/building-real.jpg" alt="Станицата ноќе" draggable="false"></div>
 </header>
 <div id="syncStatus">Се поврзува...</div>
 <div id="alarmBanner"><div class="alarm-banner-title">Интервенција во тек</div><div id="alarmBannerList"></div><button type="button" id="alarmShareBtn" class="alarm-share" onclick="shareAlarm()">Испрати во група</button><div class="alarm-banner-detail" id="alarmLocationLine">Место: <span id="alarmLocationText"></span></div><div class="alarm-banner-detail" id="alarmDetailsLine">Што гори / опис: <span id="alarmDetailsText"></span></div><iframe id="alarmMap" title="Мапа на интервенцијата" loading="lazy" referrerpolicy="no-referrer-when-downgrade" allowfullscreen></iframe><div class="note" style="color:#fecaca;margin-top:6px">📍 Локација на интервенцијата · <a id="alarmMapLink" href="#" target="_blank" rel="noopener" style="color:#fff;text-decoration:underline">Отвори во Google Maps</a></div></div>
@@ -1165,6 +1188,11 @@ body.shift-day .bal-h.neg{color:#b91c1c}
   </div>
   <p class="note">Жолтата ленти = државен / верски празник во РС Македонија. Бојата = дежурна смена. Светлосивата позадина = викенд (сабота/недела).</p>
 </div>
+</section>
+<section class="tab-page" id="tab-station" data-tab="station">
+<div class="panel station-card" id="stationMsg"><h2>Порака на денот</h2><div class="st-date" id="stDate"></div><p class="st-text" id="stText"></p><span class="st-kind" id="stKind"></span></div>
+<div class="panel station-card"><h2>Совет за безбедност</h2><p class="st-text" id="stTip"></p></div>
+<div class="panel station-card" id="stInsta"></div>
 </section>
 <section class="tab-page" id="tab-phones" data-tab="phones">
 <div class="panel"><h2>Важни службени броеви</h2><ul class="phone-list service-list" id="serviceList"></ul></div>
@@ -1305,6 +1333,7 @@ body.shift-day .bal-h.neg{color:#b91c1c}
   <button type="button" class="tab-btn active" data-tab="home" onclick="showTab('home')" aria-current="page"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 11.5 12 4l9 7.5"/><path d="M5.5 10v9.5h13V10"/><path d="M10 19.5v-5h4v5"/></svg><span>Дома</span></button>
   <button type="button" class="tab-btn" data-tab="calendar" onclick="showTab('calendar')"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3.5" y="5" width="17" height="15.5" rx="2.5"/><path d="M3.5 10h17M8 3v4M16 3v4"/><path d="M8 14h2M14 14h2M8 17.5h2"/></svg><span>Календар</span></button>
   <button type="button" class="tab-btn" data-tab="phones" onclick="showTab('phones')"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="5.5" y="3" width="14" height="18" rx="2.2"/><circle cx="12.5" cy="10" r="2.5"/><path d="M8.5 16.8c.8-2 2.2-3 4-3s3.2 1 4 3"/><path d="M2.8 7.5h2.7M2.8 12h2.7M2.8 16.5h2.7"/></svg><span>Именик</span></button>
+  <button type="button" class="tab-btn" data-tab="station" onclick="showTab('station')"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3.5 20.5V10.5L12 4l8.5 6.5v10"/><path d="M7.5 20.5v-6.5a1 1 0 0 1 1-1h7a1 1 0 0 1 1 1v6.5"/><path d="M7.5 16.5h9M7.5 18.5h9"/></svg><span>Станица</span></button>
 </div></nav>
 <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-app-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-firestore-compat.js"></script>
@@ -2503,14 +2532,45 @@ function postSurplusNotice(){
   render(true);saveToCloud(true);
   balToast("✓ Вишок часовите се објавени на огласната табла");
 }
+/* ===== Станица: порака на денот + совет + Инстаграм ===== */
+const STATION_INSTAGRAM="";/* залепи го линкот до профилот, на пр. "https://www.instagram.com/името" */
+const STATION_MSGS=[["Мотивација", "Секој голем чекор започнува со одлука да се тргне. Денес е добар ден за тоа."], ["Поговорка", "Слогата гради, раздорот урива."], ["Мотивација", "Храброста не е отсуство на страв, туку одлука дека нешто друго е поважно."], ["Шега", "Што му вели пожарникарот на огнот? Не е ништо лично, само си ја вршам работата."], ["Поговорка", "Каде има желба, има и начин."], ["Мотивација", "Добриот тим не се познава кога сè оди добро, туку кога е најтешко."], ["Поговорка", "Колку и да е долг патот, започнува со еден чекор."], ["Мотивација", "Малите работи направени секој ден прават голема разлика на крајот."], ["Шега", "Пожарникарите никогаш не се во лоша форма. Најмногу што им се случува е да бидат малку запалени за работа."], ["Поговорка", "Една ласточка пролет не прави."], ["Мотивација", "Не мора да бидеш најсилен. Доволно е да бидеш тој на кого другите можат да сметаат."], ["Мотивација", "Подготвеноста е тивкиот дел од секоја успешна интервенција."], ["Поговорка", "Кој рано рани, две среќи граби."], ["Шега", "Колега: „Кога ти е најтешко на смена?“ Другиот: „Кога некој ќе каже дека е мирно.“"], ["Мотивација", "Денес направи нешто за што утре ќе ти биде благодарно твоето идно јас."], ["Поговорка", "Од малку се станува многу."], ["Мотивација", "Секоја вежба е интервенција во која грешката е бесплатна."], ["Мотивација", "Дисциплината е мостот меѓу целите и резултатите."], ["Поговорка", "Како што ќе си постелеш, така ќе спиеш."], ["Мотивација", "Не го мери денот по тоа колку си направил, туку по тоа колку добро си го направил."], ["Поговорка", "Првин мисли, па говори."], ["Мотивација", "Добро одморен пожарникар е побезбеден пожарникар. Одмори се кога имаш можност."], ["Мотивација", "Љубезноста е најевтиниот начин да се подобри нечиј ден."], ["Шега", "Зошто пожарникарите се добри во шах? Затоа што секогаш знаат кога е време да се реагира."], ["Мотивација", "Силата на тимот е во тоа што секој знае каде е неговото место."], ["Поговорка", "Со трпение се добива сè."], ["Мотивација", "Слушај повеќе отколку што зборуваш. На терен тоа е живот."], ["Мотивација", "Не чекај совршен момент. Започни со тоа што го имаш."], ["Шега", "Пожарникарот му вели на сопругата: „Не се грижи, јас сум секогаш во приправност.“ Таа: „Тогаш замени ја сијалицата.“"], ["Мотивација", "Секоја смена е нова можност да бидеш подобар од вчера."], ["Поговорка", "Работата не е волк, нема да побегне."], ["Мотивација", "Грешките се учители, но само ако ги слушаш."], ["Поговорка", "Пријател во неволја се познава."], ["Мотивација", "Опремата ја проверуваш пред да ти треба, а не кога ти треба."], ["Шега", "Кој го измислил пожарникарскиот стап? Некој што сакал побрзо да стигне до кафето."], ["Мотивација", "Мирот во глас е заразен. Бидете мирни и другите ќе бидат помирни."], ["Поговорка", "Каков е мајсторот, таква е и работата."], ["Мотивација", "Секој чекор напред е напредок, колку и да е мал."], ["Мотивација", "Гордоста доаѓа од работата што ја завршуваш кога никој не те гледа."], ["Шега", "Кажува пожарникар: „Најубавиот звук е алармот.“ Колега: „Втор најубав е кога престанува.“"], ["Мотивација", "Не се споредувај со другите. Споредувај се со вчерашниот себеси."], ["Мотивација", "Зад секоја успешна интервенција стои тим кој се подготвувал за неа."], ["Поговорка", "Кој копа јама на другиот, сам паѓа во неа."], ["Мотивација", "Дури и најтешкиот ден завршува. Издржи го и тој."], ["Мотивација", "Знаењето што го делиш со колегата те прави посилен тим."], ["Поговорка", "Јачината е во единството."], ["Шега", "Пожарникарот отишол кај лекар. Лекарот: „Имате ли некоја навика?“ — „Да, секогаш прв стигнувам.“"], ["Мотивација", "Најдобриот начин да се биде подготвен е да се вежба кога никој не гледа."], ["Мотивација", "Кога ќе помислиш дека не можеш повеќе, сети се зошто си започнал."], ["Поговорка", "Секој почеток е тежок."], ["Мотивација", "Малку повеќе труд денес значи малку помалку грижа утре."], ["Мотивација", "Заедништвото на смена е онаму каде што се раѓаат најдобрите приказни."], ["Поговорка", "Добар збор железни врати отвора."], ["Мотивација", "Благодарноста на еден човек за помош вреди повеќе од било каква титула."], ["Мотивација", "Секој ден е шанса да му помогнеш на некој. Не ја пропуштај."], ["Мотивација", "Не се плаши од тешки денови. Плаши се од денови во кои не си дал ништо."], ["Мотивација", "Сигурноста почнува од малите навики: каска, ракавици, проверка."], ["Поговорка", "Мајка на знаењето е повторувањето."], ["Шега", "Зошто пожарникарите никогаш не се губат? Затоа што секогаш одат по чадот."], ["Мотивација", "Кога некој ќе ти даде совет, слушај. Не мора да го следиш, но слушај."], ["Мотивација", "Совршенството не постои, но подобрувањето е секогаш можно."], ["Поговорка", "Секоја мудрост доаѓа со искуство."], ["Мотивација", "Топла реч на колега може да му го смени целиот ден."], ["Мотивација", "Најголемата победа е онаа кога сите се враќаат дома здрави."], ["Поговорка", "Здравјето е најголемото богатство."], ["Шега", "Пожарникарот не се плаши од огнот. Се плаши само од вториот чај кој е постуден."], ["Мотивација", "Тишината после успешна интервенција е најубав аплауз."], ["Мотивација", "Постојаноста победува талентот кога талентот не е постојан."], ["Поговорка", "Не е сè злато што сјае."], ["Мотивација", "Помогни му на колега денес. Утре можеби ти треба него."], ["Мотивација", "Секоја смена почнува со ново чисто платно. Што ќе нацрташ?"], ["Поговорка", "Како што се викне во шума, така се одѕива."], ["Шега", "Колега вели: „Јас сум миран на терен.“ Втората колега: „Да, додека не ти кажат дека нема ни капка вода.“"], ["Мотивација", "Не прекинувај се кога е тешко. Најдобрите резултати доаѓаат токму тогаш."], ["Мотивација", "Довербата во колегата се гради со години и се докажува во секунди."], ["Поговорка", "Сè мина, и ова ќе помине."], ["Мотивација", "Грижата за другите започнува со грижа за себе: одмор, храна, сон."], ["Мотивација", "Кога другите бегаат од опасноста, ти одиш кон неа. Тоа е причина за гордост."], ["Поговорка", "Кој бара, наоѓа."], ["Шега", "Пожарникарот не плаче кога сече кромид. Тој го гаси кромидот."], ["Мотивација", "Денес бидете благодарни за сите што ги имаат покрај себе на смена."], ["Мотивација", "Знаењето без вежба е само информација. Вежбај."], ["Поговорка", "Пред да почнеш да градиш, знај да копаш темели."], ["Мотивација", "Не се плаши да побараш помош. Тоа е знак на сила, не на слабост."], ["Поговорка", "Две глави се подобри од една."], ["Мотивација", "Најдобрите водачи прво слушаат, па потоа одлучуваат."], ["Мотивација", "Верувај во тимот. Заедно сте посилни од секоја опасност."], ["Мотивација", "Нека денешната смена биде мирна, а ако не е, нека бидеш подготвен."]];
+const STATION_TIPS=["Никогаш не го оставај готвењето без надзор. Повеќето пожари во домовите почнуваат на шпоретот.", "Провери го детекторот за чад еднаш месечно. Батеријата менувај ја барем еднаш годишно.", "Не приклучувај повеќе уреди на еден продолжен кабел. Преоптоварувањето е честа причина за пожар.", "При пожар во затворен простор, движи се ниско. Најмалку чад има близу подот.", "Договорете се со семејството за два излеза од домот и за место на средба надвор.", "Запален маслен оган никогаш не се гаси со вода. Покриј го садот со капак и исклучи го шпоретот.", "Не пуши во кревет и не остави цигара на место каде што може да падне.", "Свеќите држи ги подалеку од завеси и од други запаливи предмети и никогаш не ги остави без надзор.", "Бројот на пожарната служба е 193. Научи ги децата да го знаат.", "Пред да отвориш врата при пожар, допри ја со грб на дланката. Ако е топла, не ја отворај.", "При пожар не користи лифт. Користи ги скалите.", "Ако ти се запали облеката: застани, падни и тркалај се додека не се изгасне.", "Спиј со затворена врата на собата. Затворената врата го забавува ширењето на оган и чад.", "Греалките и печките држи ги најмалку еден метар подалеку од запаливи предмети.", "Исклучи ја пеглата и другите грејни уреди кога излегуваш од дома.", "Мирис на изгорено од струјна табла или приклучок е знак за опасност. Исклучи ја струјата и повикај стручно лице.", "Оџакот и димоводот чисти ги редовно, особено пред сезоната на греење.", "Не пали оган на отворено кога дува силен ветар и никогаш не гори стрништа и суви треви.", "Запалки и палки за кибрит чувај ги надвор од дофат на деца.", "Генератор користи го само на отворено, никогаш во затворен простор. Издувните гасови се отровни.", "Имај огнегасен апарат на видно и пристапно место и знај како се користи.", "При гасење со апарат: извлечи го осигурувачот, насочи кон основата на огнот, стисни и движи од страна на страна.", "Ако чувствуваш мирис на гас: не пали светло, не користи отворен пламен, отвори прозорци и излези надвор.", "Литиумските батерии не полни ги преку ноќ без надзор и користи го оригиналниот полнач.", "Возилото треба да има исправен огнегасен апарат и комплет за прва помош.", "Не блокирај ги излезите и скалите со предмети. При пожар секоја секунда е важна.", "Ако си заробен од чад, затвори ја вратата, запуши ги отворите со влажни крпи и јави се на 193 или 112.", "Пред заминување на пат, провери дали се исклучени апаратите што не ти требаат.", "За време на бура со грмотевици исклучи ги чувствителните електрични апарати.", "Не остави јаглен или жар да тлее. Пред да си одиш, добро изгасни го огнот со вода.", "При пожар прво спаси се себе и јави на 193. Не се враќај по предмети.", "Спрејови и садови под притисок не држи ги блиску до топлина или на сонце.", "Пепелта од печката сместувај ја во метален сад. Може да тлее и до два дена.", "Не ги прекривај грејните тела со облека за сушење.", "Кога ја повикуваш пожарната, кажи јасно: што гори, точна адреса и твој телефонски број.", "Децата не се кријат при пожар. Научи ги да излегуваат надвор и да викнат за помош.", "Старите електрични инсталации треба да ги прегледа стручно лице. Скриените дефекти предизвикуваат пожари.", "Не користи оштетени кабли и приклучоци. Заменувај ги веднаш.", "Новогодишните светилки проверувај ги пред употреба и исклучувај ги кога го напушташ домот.", "Петарди и пиротехника чувај ги подалеку од деца и никогаш не ги пали на затворено.", "На кампување и излет, огнот пали го само на обележани места и не го остави без надзор.", "Знај каде се главниот прекинувач за струја и затворачот за гас во твојот дом."];
+function stationDayNumber(d){d=d||new Date();return Math.floor(Date.UTC(d.getFullYear(),d.getMonth(),d.getDate())/86400000);}
+function renderStation(){
+  const d=new Date(),n=stationDayNumber(d);
+  const m=STATION_MSGS[n%STATION_MSGS.length],t=STATION_TIPS[(n+11)%STATION_TIPS.length];
+  const set=(id,v)=>{const el=document.getElementById(id);if(el)el.textContent=v;};
+  const MKD=["Недела","Понеделник","Вторник","Среда","Четврток","Петок","Сабота"];
+  set("stDate",MKD[d.getDay()]+", "+d.getDate()+"."+(d.getMonth()+1)+"."+d.getFullYear());
+  set("stText","„"+m[1]+"“");set("stKind",m[0]);set("stTip",t);
+  const box=document.getElementById("stInsta");
+  if(box){
+    const ico='<svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3.5" y="3.5" width="17" height="17" rx="5"/><circle cx="12" cy="12" r="4"/><circle cx="17.2" cy="6.8" r=".9"/></svg>';
+    box.innerHTML=STATION_INSTAGRAM
+      ?'<a class="st-insta" href="'+STATION_INSTAGRAM+'" target="_blank" rel="noopener noreferrer">'+ico+'<span><b>Галерија на Инстаграм</b><small>Отвори ги сликите и видеата од станицата</small></span></a>'
+      :'<div class="st-insta off">'+ico+'<span><b>Галерија на Инстаграм</b><small>Наскоро</small></span></div>';
+  }
+}
+document.addEventListener("visibilitychange",()=>{if(!document.hidden&&currentTab==="station")renderStation();});
+/* Допир на сликата во заглавието: се претопува во реална фотографија и по неколку секунди се враќа */
+let realArtTimer=null;
+function toggleRealArt(){
+  const w=document.getElementById("artWrap");if(!w)return;
+  clearTimeout(realArtTimer);
+  if(w.classList.contains("real")){w.classList.remove("real");return;}
+  w.classList.add("real");
+  realArtTimer=setTimeout(()=>w.classList.remove("real"),5000);
+}
 /* ===== Табови, мени и страничен панел ===== */
 let currentTab="home";
 function showTab(name,opts){
-  if(["home","calendar","hours","phones"].indexOf(name)<0)name="home";
+  if(["home","calendar","hours","phones","station"].indexOf(name)<0)name="home";
   if(name==="hours"&&!unlocked){window._afterPin=()=>showTab("hours");requirePin();return;}
   currentTab=name;
   document.querySelectorAll(".tab-page").forEach(p=>p.classList.toggle("active",p.dataset.tab===name));
   document.querySelectorAll(".tab-btn").forEach(b=>{const on=b.dataset.tab===name;b.classList.toggle("active",on);if(on)b.setAttribute("aria-current","page");else b.removeAttribute("aria-current");});
+  if(name==="station"&&typeof renderStation==="function")renderStation();
   if(name==="hours"&&typeof renderMonthHours==="function")renderMonthHours();
   if(name==="calendar"&&typeof render==="function")render(window.IS_ADMIN);
   if(!(opts&&opts.noScroll))window.scrollTo(0,0);
