@@ -1121,6 +1121,64 @@ header#mainHeader{padding-bottom:14px !important}
 @media (min-width:900px){header#mainHeader{padding-bottom:24px !important}}
 #tabBar .tab-btn .cup-ico{width:28px;height:28px;margin:-1px 0 -2px}
 </style>
+<style id="calm-ui">
+/* Поспокојна почетна: украсите само на главната картичка */
+.tab-page .panel:not(#currentDuty)::after{display:none}
+.tab-page .panel:not(#currentDuty) h2{padding-left:0}
+.tab-page .panel:not(#currentDuty) h2::before{display:none}
+#syncStatus{font-size:.7rem;opacity:.8;margin:0 0 8px}
+.until-line{margin-top:10px;font-size:.82rem;color:var(--muted,#94a3b8)}
+.info-row{margin-top:8px}
+.info-btn{background:transparent;border:0;color:var(--muted,#94a3b8);font:inherit;font-size:.8rem;padding:6px 4px;min-height:36px;cursor:pointer;width:auto;box-shadow:none}
+.info-btn[aria-expanded="true"]{color:var(--amber,#f5b942)}
+.info-text{font-size:.82rem;line-height:1.5;color:var(--muted,#94a3b8);margin:6px 0 0}
+.duty-hint{padding:10px 12px;border-radius:10px;background:rgba(148,163,184,.12)}
+.absent-mode-bar{justify-content:space-between !important;align-items:center}
+#fleetPanel{padding-top:12px;padding-bottom:10px}
+#fleetPanel h2{font-size:1rem;margin-bottom:8px}
+.fold-btn{width:100%;display:flex;align-items:center;justify-content:space-between;gap:10px;background:transparent;border:0;color:inherit;font:inherit;font-weight:800;font-size:1.05rem;padding:6px 2px;min-height:44px;cursor:pointer;text-align:left;box-shadow:none}
+.fold-btn .chev{transition:transform .2s ease;opacity:.7}
+.fold-btn.open .chev{transform:rotate(180deg)}
+.alarm-fold span:first-child{color:var(--red,#ef4444)}
+#alarmFormBody[hidden],#noticeFormBody[hidden],.info-text[hidden]{display:none !important}
+.di-del{margin-top:10px;background:transparent;border:1px solid rgba(239,68,68,.55);color:#ef4444;border-radius:10px;padding:8px 12px;font:inherit;font-size:.85rem;font-weight:700;cursor:pointer;width:auto;min-height:40px}
+@media (prefers-reduced-motion:reduce){.fold-btn .chev{transition:none}}
+</style>
+<style id="v71-ui">
+/* Сина смена: navy */
+body.shift-day{--t3:#1e40af;--t3t:#1e3a8a}
+body.shift-night{--t3:#3a60d6;--t3t:#aac6ff}
+:root{--t3:#1e40af}
+.team-3{border-left-color:var(--t3)}
+.daily-intervention.team-3,.duty-report-preview.team-3,.notice.team-3{border-left-color:var(--t3)}
+.daily-intervention.team-3 strong,.duty-report-preview.team-3 .report-heading,.notice.team-3 .notice-meta{color:var(--t3t)}
+#desktopWeather:empty{display:none}
+/* Календар */
+.date-hidden{position:absolute;opacity:0;pointer-events:none;height:0;width:0;border:0;padding:0;margin:0}
+.date-pick{flex:1;background:transparent !important;border:0 !important;box-shadow:none !important;font:inherit;font-weight:800;font-size:1.05rem;color:inherit;text-align:center;min-height:44px;cursor:pointer;text-decoration:underline;text-decoration-color:rgba(148,163,184,.5);text-underline-offset:4px}
+.date-actions{text-align:center;margin-top:2px}
+.legend-top{margin:10px 0 0}
+/* Именик */
+.phone-item.no-num{opacity:.6}
+.phone-item.no-num .phone-number{font-style:italic;font-size:.82rem}
+</style>
+<style id="v72-ui">
+.date-shifts{position:relative;display:flex;margin:12px 0 2px;border-radius:14px;overflow:hidden;min-height:66px;
+  background:linear-gradient(100deg,color-mix(in srgb,var(--ca,var(--t1)) 34%,var(--surface)) 50%,color-mix(in srgb,var(--cb,var(--t2)) 34%,var(--surface)) 50%);
+  border:1px solid var(--line);flex-wrap:wrap}
+.date-shifts.wk{box-shadow:inset 0 0 0 100vmax rgba(100,116,139,.12)}
+.ds-half{flex:1 1 50%;display:flex;flex-direction:column;align-items:center;justify-content:center;padding:8px 6px;line-height:1.1}
+.ds-half small{font-size:.7rem;color:var(--muted);margin-bottom:2px}
+.ds-half b{font-size:1.9rem;font-weight:800}
+.ds-half:first-child b{color:var(--ta)}.ds-half:nth-child(2) b{color:var(--tb)}
+.ds-hol{flex:1 1 100%;text-align:center;font-size:.82rem;font-weight:700;padding:5px 8px;background:var(--surface);color:var(--text);border-top:1px solid var(--line)}
+.ds-hol::first-letter{color:var(--amber)}
+tr.weekend-row td:first-child{background:color-mix(in srgb,var(--muted) 30%,var(--surface))}
+.legend-top{display:flex;gap:8px;align-items:center}
+.legend-top .lgsq{width:28px;height:28px;border-radius:8px;padding:0;gap:0;display:inline-flex;align-items:center;justify-content:center;font-size:.8rem;font-weight:800;opacity:.95}
+.legend-top .lg-wk{background:color-mix(in srgb,var(--muted) 30%,var(--surface))}
+.legend-top .lg-hol{background:var(--surface-2);color:var(--amber);font-size:.95rem;box-shadow:inset 0 0 0 2px var(--amber)}
+</style>
 </head>
 <body>
 <script>document.body.classList.add((new Date().getHours()>=7&&new Date().getHours()<19)?"shift-day":"shift-night");</script>
@@ -1172,52 +1230,53 @@ header#mainHeader{padding-bottom:14px !important}
 <div class="panel" id="currentDuty">
   <h2><span class="h2-title">Во моментов</span> <span class="now-badge">LIVE</span><span class="count-chips"><span class="count-chip called" title="Повикани од приправност"><b id="calledCountBadge">0</b><span>повикани</span></span><span class="count-chip field" title="Пожарникари на терен"><b id="fieldCountBadge">0</b><span>на терен</span></span></span></h2>
   <div id="currentContent">Се вчитува...</div>
-  <div class="live-time" id="liveClock"></div>
-  <div class="absent-mode-bar"><button type="button" id="absentModeBtn" class="absent-mode-btn" onclick="toggleAbsentMode()" aria-pressed="false" aria-label="Режим отсутни" title="Отсутни">⛔</button></div>
+  <div class="live-time" id="liveClock" style="display:none"></div>
+  <div class="info-text duty-hint" id="dutyHint" hidden><b>Замена:</b> задржи го името и повлечи го врз името на колега од друга смена, па потврди. Двајцата си ги разменуваат местата до 07:00 наредното утро, а името останува во бојата на својата смена. За откажување допри ↔.<br><b>Отсутен:</b> вклучи го ⛔ (долу десно) и допри на името.<br><b>На терен / повикан:</b> двоен допир на име = на терен (трепка); задржи = повикан од приправност (бело).<br><b>Редослед:</b> дежурна → приправна → наредна → слободна.</div>
+  <div class="absent-mode-bar"><button type="button" class="info-btn" onclick="toggleInfo('dutyHint',this)" aria-expanded="false">ⓘ Како работи</button><button type="button" id="absentModeBtn" class="absent-mode-btn" onclick="toggleAbsentMode()" aria-pressed="false" aria-label="Режим отсутни" title="Отсутни">⛔</button></div>
 </div>
 <div class="panel" id="fleetPanel">
   <h2>Возен парк</h2>
   <div id="fleetList" class="fleet-list"><div class="fleet-empty">Сè уште нема внесени возила.</div></div>
-  <p class="note">Двоен допир на возило = на терен (повтори за враќање). Задржи возило = неисправно / повторно исправно.</p>
+  <div class="info-row"><button type="button" class="info-btn" onclick="toggleInfo('fleetHint',this)" aria-expanded="false">ⓘ Како се користи</button></div>
+  <p class="note info-text" id="fleetHint" hidden>Двоен допир на возило = на терен (повтори за враќање). Задржи возило = неисправно / повторно исправно.</p>
 </div>
-<div class="panel"><h2>Огласна табла</h2><div id="noticeBoard"></div></div>
+<div class="panel" id="noticePanel" style="display:none"><h2>Огласна табла</h2><div id="noticeBoard"></div></div>
 <div class="panel" id="alarmControlPanel">
-  <h2>Аларм / интервенција</h2>
-  <label for="alarmLocationInput" style="display:block;margin:8px 0 5px;font-weight:700">Место на интервенција</label>
-  <input id="alarmLocationInput" type="text" maxlength="80" placeholder="Пр. с. Вељуса, ул. Маршал Тито">
-  <label for="alarmDetailsInput" style="display:block;margin:10px 0 5px;font-weight:700">Што гори / краток опис</label>
-  <input id="alarmDetailsInput" type="text" maxlength="120" placeholder="Пр. пожар на куќа / запалена сува трева">
-  <button id="alarmBtn" class="red full" onclick="startOrAddAlarm()">Вклучи аларм</button>
-  <button id="alarmEndBtn" class="secondary full" style="display:none;margin-top:8px" onclick="endAllAlarms()">Исклучи аларм (сите интервенции)</button>
+  <button type="button" class="fold-btn alarm-fold" id="alarmFoldBtn" onclick="toggleFold('alarmFormBody',this)" aria-expanded="false"><span>Аларм / интервенција</span><span class="chev" aria-hidden="true">▾</span></button>
+  <div id="alarmFormBody" class="fold-body" hidden>
+    <label for="alarmLocationInput" style="display:block;margin:12px 0 5px;font-weight:700">Место на интервенција</label>
+    <input id="alarmLocationInput" type="text" maxlength="80" placeholder="Пр. с. Вељуса, ул. Маршал Тито">
+    <label for="alarmDetailsInput" style="display:block;margin:10px 0 5px;font-weight:700">Што гори / краток опис</label>
+    <input id="alarmDetailsInput" type="text" maxlength="120" placeholder="Пр. пожар на куќа / запалена сува трева">
+    <button id="alarmBtn" class="red full" onclick="startOrAddAlarm()">Вклучи аларм</button>
+    <div class="info-row"><button type="button" class="info-btn" onclick="toggleInfo('alarmHint',this)" aria-expanded="false">ⓘ Како работи</button></div>
+    <p class="note info-text" id="alarmHint" hidden>Откако ќе се вклучи алармот, нови интервенции се допишуваат. Означување на пожарникари и возила на терен е дозволено само додека е активен алармот.</p>
+  </div>
+  <button id="alarmEndBtn" class="secondary full" style="display:none;margin-top:10px" onclick="endAllAlarms()">Исклучи аларм (сите интервенции)</button>
   <div id="activeInterventionsList" class="note" style="margin-top:10px;display:none"></div>
-  <p class="note">Откако ќе се вклучи алармот, нови интервенции се допишуваат. Означување на пожарникари и возила на терен е дозволено само додека е активен алармот.</p>
 </div>
-<div class="panel admin-only">
-  <h2>Ново соопштение</h2>
-  <textarea id="newNoticeText" placeholder="Внеси информација за огласната табла..."></textarea>
-  <button class="blue full" onclick="addNotice()">Објави на огласна табла</button>
+<div class="panel admin-only" id="noticeFormPanel">
+  <button type="button" class="fold-btn" onclick="toggleFold('noticeFormBody',this)" aria-expanded="false"><span>Ново соопштение</span><span class="chev" aria-hidden="true">▾</span></button>
+  <div id="noticeFormBody" class="fold-body" hidden>
+    <textarea id="newNoticeText" placeholder="Внеси информација за огласната табла..." style="margin-top:12px"></textarea>
+    <button class="blue full" onclick="addNotice();toggleFold('noticeFormBody',document.querySelector('#noticeFormPanel .fold-btn'),true)">Објави на огласна табла</button>
+  </div>
 </div>
 </section>
 <section class="tab-page" id="tab-calendar" data-tab="calendar">
 <div class="panel">
-  <h2>Избери датум</h2>
-  <div class="controls"><button onclick="move(-1)">❮</button><strong id="dateLabel"></strong><button onclick="move(1)">❯</button></div>
-  <input id="date" type="date" onchange="render(window.IS_ADMIN)">
+  <h2>Избран датум</h2>
+  <div class="controls"><button onclick="move(-1)" aria-label="Претходен ден">❮</button><button type="button" id="dateLabel" class="date-pick" onclick="pickDate()" aria-label="Избери датум"></button><button onclick="move(1)" aria-label="Следен ден">❯</button></div>
+  <div id="dateShifts" class="date-shifts" aria-live="polite"></div>
+  <div class="date-actions"><button type="button" class="info-btn" onclick="goToday()">Денес</button></div>
+  <input id="date" type="date" class="date-hidden" onchange="render(window.IS_ADMIN)" tabindex="-1" aria-hidden="true">
 </div>
 <div id="results"></div>
 <div class="panel">
   <h2>Месечен преглед</h2>
   <div class="controls"><button onclick="monthMove(-1)">❮</button><strong id="monthLabel"></strong><button onclick="monthMove(1)">❯</button></div>
-  <div style="overflow-x:auto;margin-top:12px"><table id="calendar"></table></div>
-  <div class="legend">
-    <span><i class="sw1"></i> Смена 1</span>
-    <span><i class="sw2"></i> Смена 2</span>
-    <span><i class="sw3"></i> Смена 3</span>
-    <span><i class="sw4"></i> Смена 4</span>
-    <span><i class="wk"></i> Викенд</span>
-    <span>Празник</span>
-  </div>
-  <p class="note">Жолтата ленти = државен / верски празник во РС Македонија. Бојата = дежурна смена. Светлосивата позадина = викенд (сабота/недела).</p>
+  <div style="overflow-x:auto;margin-top:10px"><table id="calendar"></table></div>
+  <p class="note">Допри на ден за да ги видиш смените.</p>
 </div>
 </section>
 <section class="tab-page" id="tab-station" data-tab="station">
@@ -1914,6 +1973,7 @@ function updateAlarmUI(){
 }
 function renderFleet(){
   const host=document.getElementById("fleetList");if(!host)return;
+  const fp=document.getElementById("fleetPanel");if(fp)fp.style.display=vehicles.length?"":"none";
   if(!vehicles.length){host.innerHTML='<div class="fleet-empty">Нема внесени возила. Администратор може да ги додаде во ⚙️ Уреди состав / возен парк / броеви.</div>';return;}
   host.innerHTML=vehicles.map((name,i)=>{const faulty=!!vehicleFaults[name];const active=!faulty&&!!vehicleStatuses[name];const safe=JSON.stringify(name).replace(/</g,'\\u003c');return `<div class="fleet-vehicle ${active?'on-field':''}${faulty?' faulty':''}" role="button" tabindex="0" data-vehicle="${escapeHTML(name)}" onpointerdown='vehicleHoldStart(event,${safe})' onpointerup='vehicleHoldEnd(event,${safe})' onpointerleave='vehicleHoldEnd(event,${safe})' onpointercancel='vehicleHoldEnd(event,${safe})' onclick='vehicleTap(event,${safe})' onkeydown='if(event.key==="Enter"||event.key===" "){event.preventDefault();vehicleTap(event,${safe})}'><span class="vehicle-icon">${ICON_TRUCK}</span><span><span class="vehicle-name">${escapeHTML(name)}</span><span class="vehicle-state">${faulty?'Неисправно':active?'🔴 НА ТЕРЕН':'Подготвено / во база'}</span></span></div>`;}).join("");
 }
@@ -2017,8 +2077,7 @@ function updateCurrentDuty(){
       <h3>${shield(slot.free)} Слободна ${shiftCountLabel(slot.free)}</h3>
       <div class="names">${names(slot.free)}</div>
     </div>
-    <p class="field-status-hint">Двоен клик/допир: трепка = НА ТЕРЕН · Задржи клик: бело = ПОВИКАН од приправност.</p>
-    <p class="note" style="margin-top:10px">Редослед: дежурна → приправна → наредна → слободна. ${untilChange}.</p>`;
+    <div class="until-line">${untilChange}.</div>`;
   // Цртај повторно само ако се променила содржината (инаку анимациите трепкаат секоја секунда)
   const _cc=document.getElementById("currentContent");
   if(_cc.__html!==_ccHtml){_cc.innerHTML=_ccHtml;_cc.__html=_ccHtml;}
@@ -2035,6 +2094,7 @@ function escapeNotice(v){return String(v??"").replace(/[&<>"']/g,c=>({"&":"&amp;
 function renderNotices(admin){
   const board=document.getElementById("noticeBoard");
   const sorted=[...notices].sort((a,b)=>b.ts-a.ts);
+  const np=document.getElementById("noticePanel");if(np)np.style.display=notices.length?"":"none";
   if(!notices.length){
     board.innerHTML='<div class="notice-empty">Нема активни соопштенија.</div>';
   } else {
@@ -2049,24 +2109,24 @@ function renderNotices(admin){
 }
 function renderServiceList(){
   const list=document.getElementById("serviceList");
-  const entries=Object.entries(servicePhones||{}).filter(([k])=>k.trim()).sort((a,b)=>a[0].localeCompare(b[0],"mk"));
+  const entries=Object.entries(servicePhones||{}).filter(([k])=>k.trim()).sort((a,b)=>(!!(a[1]||"").trim()===!!(b[1]||"").trim()?0:((a[1]||"").trim()?-1:1))||a[0].localeCompare(b[0],"mk"));
   list.innerHTML=entries.map(([name,num],i)=>{
     const clean=(num||"").replace(/\s+/g,"");
-    return `<li class="phone-item"><div style="display:flex;align-items:flex-start">
+    return `<li class="phone-item${clean?"":" no-num"}"><div style="display:flex;align-items:flex-start">
       <span class="phone-num-badge">${i+1}</span>
-      <div><span class="phone-name">${name}</span><span class="phone-number">${num||"—"}</span></div></div>
+      <div><span class="phone-name">${name}</span><span class="phone-number">${num||"Нема број"}</span></div></div>
       ${clean?`<div class="phone-actions"><a class="btn-call" href="tel:${clean}" aria-label="Повик">${ICON_CALL}</a><a class="btn-sms" href="sms:${clean}" aria-label="Порака">${ICON_SMS}</a></div>`:""}</li>`;
   }).join("")||'<p class="note">Нема службени броеви.</p>';
 }
 function renderPhoneList(filter=""){
   const list=document.getElementById("phoneList");
   const q=(filter||"").trim().toLowerCase();
-  const entries=Object.entries(phones||{}).filter(([n,num])=>!q||n.toLowerCase().includes(q)||(num||"").includes(q)).sort((a,b)=>a[0].localeCompare(b[0],"mk"));
+  const entries=Object.entries(phones||{}).filter(([n,num])=>!q||n.toLowerCase().includes(q)||(num||"").includes(q)).sort((a,b)=>(!!(a[1]||"").trim()===!!(b[1]||"").trim()?0:((a[1]||"").trim()?-1:1))||a[0].localeCompare(b[0],"mk"));
   list.innerHTML=entries.map(([name,num],i)=>{
     const clean=(num||"").replace(/\s+/g,"");
-    return `<li class="phone-item"><div style="display:flex;align-items:flex-start">
+    return `<li class="phone-item${clean?"":" no-num"}"><div style="display:flex;align-items:flex-start">
       <span class="phone-num-badge">${i+1}</span>
-      <div><span class="phone-name">${name}</span><span class="phone-number">${num||"—"}</span></div></div>
+      <div><span class="phone-name">${name}</span><span class="phone-number">${num||"Нема број"}</span></div></div>
       ${clean?`<div class="phone-actions"><a class="btn-call" href="tel:${clean}" aria-label="Повик">${ICON_CALL}</a><a class="btn-sms" href="sms:${clean}" aria-label="Порака">${ICON_SMS}</a></div>`:""}</li>`;
   }).join("")||'<p class="note">Нема внесени броеви.</p>';
 }
@@ -2249,6 +2309,23 @@ function drawCalendar(){
   document.getElementById("calendar").innerHTML=html;
   if(typeof renderMonthHours==="function") renderMonthHours();
 }
+function pickDate(){const el=document.getElementById("date");try{if(el.showPicker){el.showPicker();return;}}catch(e){}el.style.cssText="position:static;opacity:1;height:auto;width:100%;margin-top:10px";el.focus();}
+function goToday(){const d=new Date();document.getElementById("date").value=d.getFullYear()+"-"+String(d.getMonth()+1).padStart(2,"0")+"-"+String(d.getDate()).padStart(2,"0");monthDate=new Date(d.getFullYear(),d.getMonth(),1);render(window.IS_ADMIN);drawCalendar();}
+/* Избран датум: половина дневна, половина ноќна смена */
+function updateDateSplit(){
+  const host=document.getElementById("dateShifts"),val=document.getElementById("date").value;
+  if(!host||!val)return;
+  const [y,m,d]=val.split("-").map(Number),date=new Date(y,m-1,d);
+  const a=getSlot(date,7).duty,b=getSlot(date,19).duty;
+  const hol=typeof holidayName==="function"?holidayName(y,m-1,d):"";
+  const isWk=date.getDay()===0||date.getDay()===6;
+  host.className="date-shifts"+(isWk?" wk":"");
+  host.style.setProperty("--ca","var(--t"+a+")");host.style.setProperty("--cb","var(--t"+b+")");
+  host.style.setProperty("--ta","var(--t"+a+"t)");host.style.setProperty("--tb","var(--t"+b+"t)");
+  host.innerHTML='<div class="ds-half"><small>Ден 07–19</small><b>'+a+'</b></div><div class="ds-half"><small>Ноќ 19–07</small><b>'+b+'</b></div>'
+    +(hol?'<div class="ds-hol">★ '+hol+'</div>':'');
+}
+(function(){const _r=render;render=function(admin){_r(admin);try{updateDateSplit();}catch(e){}};})();
 function chooseDay(v){document.getElementById("date").value=v;render(window.IS_ADMIN);window.scrollTo(0,0)}
 function applyData(data){
   if(!data) return;
@@ -2733,7 +2810,7 @@ let currentTab="home";
 function showTab(name,opts){
   if(["home","calendar","hours","phones","station"].indexOf(name)<0)name="home";
   if(name==="hours"&&!unlocked){window._afterPin=()=>showTab("hours");requirePin();return;}
-  currentTab=name;
+  currentTab=name;document.body.dataset.tab=name;
   document.querySelectorAll(".tab-page").forEach(p=>p.classList.toggle("active",p.dataset.tab===name));
   document.querySelectorAll(".tab-btn").forEach(b=>{const on=b.dataset.tab===name;b.classList.toggle("active",on);if(on)b.setAttribute("aria-current","page");else b.removeAttribute("aria-current");});
   if(name==="station"&&typeof renderStation==="function")renderStation();
@@ -2974,7 +3051,7 @@ if("serviceWorker" in navigator){window.addEventListener("load",()=>navigator.se
       weatherEl.innerHTML='<span class="weather-symbol">'+info[0]+'</span><span>Струмица · '+Math.round(current.temperature_2m)+'°C · '+info[1]+'</span>';
       weatherEl.title='Актуелни податоци од Open-Meteo';
     }catch(e){
-      weatherEl.innerHTML='<span class="weather-symbol">🌡️</span><span>Струмица · времето не е достапно</span>';
+      weatherEl.innerHTML='';
     }
   }
   loadWeather();setInterval(loadWeather,15*60*1000);
@@ -3016,8 +3093,24 @@ function subscribeDailyInterventions(){
   },err=>{if(host)host.textContent="Евиденцијата не може да се вчита. Проверете интернет и Firebase правила.";console.warn("Daily interventions:",err);});
   if(dailyActivityUnsub){dailyActivityUnsub();dailyActivityUnsub=null;}
   dailyActivityUnsub=db.collection("dailyActivityEvents").where("date","==",dailyReportDateValue).onSnapshot(snap=>{
-    dailyActivityEvents=snap.docs.map(doc=>doc.data()||{});renderDailyInterventions();
+    dailyActivityEvents=snap.docs.map(doc=>Object.assign({},doc.data()||{},{_id:doc.id}));renderDailyInterventions();
   },err=>console.warn("Daily activity history:",err));
+}
+function toggleInfo(id,btn){const el=document.getElementById(id);if(!el)return;el.hidden=!el.hidden;if(btn)btn.setAttribute("aria-expanded",String(!el.hidden));}
+function toggleFold(id,btn,forceClose){const el=document.getElementById(id);if(!el)return;el.hidden=forceClose?true:!el.hidden;if(btn){btn.setAttribute("aria-expanded",String(!el.hidden));btn.classList.toggle("open",!el.hidden);}}
+async function deleteIntervention(id){
+  if(!requirePin())return;
+  const evs=(dailyActivityEvents||[]).filter(e=>String(e.interventionId)===String(id)&&e._id);
+  if(!evs.length)return;
+  if(!confirm("Сигурен/на си дека сакаш да ја избришеш оваа интервенција од извештајот?\n\nОва не може да се врати."))return;
+  try{
+    for(let i=0;i<evs.length;i+=400){
+      const b=db.batch();
+      evs.slice(i,i+400).forEach(e=>b.delete(db.collection("dailyActivityEvents").doc(e._id)));
+      await b.commit();
+    }
+    if(typeof showToast==="function")showToast("✓ Интервенцијата е избришана");
+  }catch(err){console.warn("Delete intervention:",err);if(typeof showToast==="function")showToast("Не се избриша: "+(err.message||"грешка"),true);else alert("Не се избриша: "+(err.message||"грешка"));}
 }
 function renderDailyInterventions(){
   const host=document.getElementById("dailyInterventionsList"),count=document.getElementById("dailyInterventionCount");
@@ -3032,7 +3125,10 @@ function renderDailyInterventions(){
     related.forEach(e=>{const k=e.kind;if(people[k]&&e.active)people[k].add(e.name);});
     const names=(k)=>[...people[k]].join(", ")||"—";
     const dutyTeam=Number(it.dutyTeam)||dutyTeamAt(it.ts);
-    return `<div class="daily-intervention team-${dutyTeam}"><strong>${i+1}. ${escapeDaily(it.place||"Место не е наведено")} · Смена ${dutyTeam}</strong><div class="di-meta"><b>Што гори / настан:</b> ${escapeDaily(it.burning||"Не е наведено")}</div><div class="di-meta">Почеток: ${mkDT(new Date(it.ts),{time:true})}${ended?" · Крај: "+mkDT(new Date(ended.ts),{time:true}):" · Во тек"}</div><div class="di-meta"><b>На терен:</b> ${escapeDaily(names("field"))}</div><div class="di-meta"><b>Повикани:</b> ${escapeDaily(names("called"))}</div><div class="di-meta"><b>Возила:</b> ${escapeDaily(names("vehicle"))}</div></div>`;
+    const activeIds=((typeof normalizeAlarm==="function"&&alarm)?(normalizeAlarm(alarm).interventions||[]):[]).map(x=>String(x.interventionId));
+    const isActive=activeIds.indexOf(String(it.interventionId))>=0;
+    const delBtn=(window.IS_ADMIN&&!isActive&&it.interventionId)?`<button type="button" class="di-del" data-id="${escapeDaily(String(it.interventionId))}" onclick="deleteIntervention(this.dataset.id)">Избриши интервенција</button>`:"";
+    return `<div class="daily-intervention team-${dutyTeam}"><strong>${i+1}. ${escapeDaily(it.place||"Место не е наведено")} · Смена ${dutyTeam}</strong><div class="di-meta"><b>Што гори / настан:</b> ${escapeDaily(it.burning||"Не е наведено")}</div><div class="di-meta">Почеток: ${mkDT(new Date(it.ts),{time:true})}${ended?" · Крај: "+mkDT(new Date(ended.ts),{time:true}):" · Во тек"}</div><div class="di-meta"><b>На терен:</b> ${escapeDaily(names("field"))}</div><div class="di-meta"><b>Повикани:</b> ${escapeDaily(names("called"))}</div><div class="di-meta"><b>Возила:</b> ${escapeDaily(names("vehicle"))}</div>${delBtn}</div>`;
   }).join("");
 }
 function buildDutyReportText(){
