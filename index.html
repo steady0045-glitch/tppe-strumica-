@@ -1224,6 +1224,162 @@ body.shift-day .abs-vacation{color:#0369a1}body.shift-day .abs-free{color:#15803
 .dr-ans{padding:8px 10px;border-radius:10px;background:var(--surface-2);color:var(--text)}
 .dr-note{margin-top:10px;font-size:.75rem}
 </style>
+<style id="v78-premium">
+/* ===== Премиум полирање v78 ===== */
+
+/* 1) Дежурна картичка — посилен акцент */
+.duty-card{
+  padding:18px 16px;
+  border-radius:14px;
+  box-shadow:0 10px 28px color-mix(in srgb,var(--tc) 35%,transparent),
+             0 2px 0 rgba(255,255,255,.12) inset;
+  position:relative;
+}
+.duty-card::after{
+  content:"";
+  position:absolute;inset:0;border-radius:inherit;pointer-events:none;
+  box-shadow:0 0 0 1px rgba(0,0,0,.08) inset;
+}
+.duty-card h3{font-size:1.55rem;letter-spacing:.01em;margin-bottom:8px}
+.duty-card .duty-names,.duty-card .names{font-size:1.22rem;line-height:1.6;font-weight:750}
+#currentDuty{
+  border-radius:16px;
+  box-shadow:0 8px 24px rgba(0,0,0,.18);
+  padding:20px 16px 18px;
+}
+#currentDuty h2{
+  font-size:1.42rem;
+  letter-spacing:.015em;
+  margin-bottom:10px;
+}
+.shift:not(.duty-card){
+  opacity:.92;
+  border-radius:12px;
+  padding:12px 14px;
+}
+.shift:not(.duty-card) h3{font-size:1.08rem;font-weight:700}
+.shift:not(.duty-card) .names{font-size:.95rem;font-weight:600;opacity:.95}
+
+/* 2) Типографија */
+.panel > h2{
+  font-size:1.12rem;
+  font-weight:800;
+  letter-spacing:.02em;
+  margin:0 0 14px;
+}
+body.shift-night{--muted:#a3acb8}
+body.shift-day{--muted:#5a6573}
+.sub,.field-status-hint,.until-line,.info-text{letter-spacing:.01em}
+.names{letter-spacing:.005em}
+
+/* 3) Аларм — почист, појасен */
+#alarmBanner{
+  border-radius:14px !important;
+  padding:18px 16px 16px !important;
+  border:1px solid rgba(255,255,255,.12) !important;
+  box-shadow:0 12px 32px rgba(127,29,29,.35);
+  margin-bottom:14px !important;
+}
+#alarmBanner .alarm-banner-title{
+  font-size:1.45rem !important;
+  letter-spacing:.03em;
+  margin-bottom:6px !important;
+}
+#alarmBanner .alarm-banner-detail{
+  font-size:1rem !important;
+  line-height:1.4 !important;
+  opacity:.96;
+}
+#alarmMap{
+  border-radius:12px !important;
+  border:1px solid rgba(255,255,255,.15) !important;
+  box-shadow:0 4px 16px rgba(0,0,0,.25);
+  overflow:hidden;
+}
+
+/* 4) Таб-бар — Дежурана (активниот таб се шири) */
+#tabBar .tab-btn.active{flex:2.55 1 0}
+#tabBar .tab-btn.active .tab-lbl{font-size:.82rem !important;letter-spacing:.01em}
+
+/* 5) Галерија / станица */
+.gal-grid{gap:8px;margin:14px 0}
+.gal-th{
+  border-radius:12px;
+  transition:transform .15s ease,box-shadow .15s ease;
+  box-shadow:0 2px 8px rgba(0,0,0,.12);
+}
+.gal-th:active{transform:scale(.97)}
+.gal-th img{transition:opacity .2s ease}
+.station-card{
+  border-radius:14px;
+  box-shadow:0 4px 14px rgba(0,0,0,.08);
+}
+.station-card .st-text{font-size:1.14rem;line-height:1.55}
+.dr-ico{
+  width:56px;height:56px;border-radius:16px;
+  box-shadow:0 4px 12px color-mix(in srgb,var(--amber) 25%,transparent);
+}
+
+/* 6) Унифицирани икони во мени / админ */
+.drawer-item svg,
+.menu-btn svg,
+.sheet-close svg,
+.fold-btn .chev,
+.info-btn svg{
+  stroke-width:1.7;
+}
+.drawer-item{
+  border-radius:12px;
+  transition:background .15s ease,transform .12s ease;
+}
+.drawer-item:active{transform:scale(.985)}
+button{
+  border-radius:11px;
+  transition:filter .12s ease,transform .1s ease,box-shadow .15s ease;
+}
+button:active{transform:scale(.985)}
+button.green,button.blue,button.red{
+  box-shadow:0 2px 0 rgba(0,0,0,.12) inset,0 4px 12px rgba(0,0,0,.12);
+}
+
+/* 7) Поспокоен splash */
+#splash .splash-scan{animation:splashScan 4.8s ease-in-out infinite;opacity:.55}
+#splash .splash-stars{opacity:.4}
+#splash .splash-grid{opacity:.16}
+.splash-flip-inner{animation:logoFlip 2.15s ease-in-out .1s forwards}
+.loader{
+  width:34px;height:34px;
+  border-width:2px;
+  animation:spin 1s linear infinite;
+  box-shadow:0 0 12px rgba(251,191,36,.18);
+}
+#splash .splash-title{letter-spacing:.14em;font-weight:750}
+#splash .splash-tag{opacity:.7;letter-spacing:.18em}
+
+/* Општо: меки панели */
+.panel{
+  border-radius:14px;
+  box-shadow:0 2px 10px rgba(0,0,0,.06);
+}
+body.shift-night .panel{
+  box-shadow:0 4px 16px rgba(0,0,0,.22);
+}
+.notice{
+  border-radius:12px;
+  box-shadow:0 2px 8px rgba(0,0,0,.08);
+}
+.fleet-vehicle{
+  border-radius:12px;
+  transition:border-color .15s ease,transform .12s ease;
+}
+.fleet-vehicle:active{transform:scale(.99)}
+
+@media (prefers-reduced-motion:reduce){
+  .gal-th,.drawer-item,button,.fleet-vehicle{transition:none}
+  #splash .splash-scan{animation:none}
+  .splash-flip-inner{animation:none}
+}
+</style>
 </head>
 <body>
 <script>document.body.classList.add((new Date().getHours()>=7&&new Date().getHours()<19)?"shift-day":"shift-night");</script>
@@ -1497,7 +1653,7 @@ body.shift-day .abs-vacation{color:#0369a1}body.shift-day .abs-free{color:#15803
   </nav>
 </div>
 <nav id="tabBar" aria-label="Главна навигација"><div class="tabbar-in">
-  <button type="button" class="tab-btn active" data-tab="home" aria-label="Дома" onclick="showTab('home')" aria-current="page"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 11.5 12 4l9 7.5"/><path d="M5.5 10v9.5h13V10"/><path d="M10 19.5v-5h4v5"/></svg><span class="tab-lbl">Дома</span></button>
+  <button type="button" class="tab-btn active" data-tab="home" aria-label="Дежурана" onclick="showTab('home')" aria-current="page"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="2.5" y="3.5" width="19" height="12.5" rx="2.2"/><path d="M7.5 20.5h9M12 16v4.5"/><path d="M6 8h5.5M6 11h8M6 14h4"/><circle cx="17.2" cy="8.2" r="1.7"/><path d="M17.2 6.2v.4M17.2 9.8v.4M15.2 8.2h.4M18.8 8.2h.4"/></svg><span class="tab-lbl">Дежурана</span></button>
   <button type="button" class="tab-btn" data-tab="calendar" aria-label="Календар" onclick="showTab('calendar')"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3.5" y="5" width="17" height="15.5" rx="2.5"/><path d="M3.5 10h17M8 3v4M16 3v4"/><path d="M8 14h2M14 14h2M8 17.5h2"/></svg><span class="tab-lbl">Календар</span></button>
   <button type="button" class="tab-btn" data-tab="phones" aria-label="Именик" onclick="showTab('phones')"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="5.5" y="3" width="14" height="18" rx="2.2"/><circle cx="12.5" cy="10" r="2.5"/><path d="M8.5 16.8c.8-2 2.2-3 4-3s3.2 1 4 3"/><path d="M2.8 7.5h2.7M2.8 12h2.7M2.8 16.5h2.7"/></svg><span class="tab-lbl">Именик</span></button>
   <button type="button" class="tab-btn" data-tab="station" aria-label="Станица" onclick="showTab('station')"><svg class="cup-ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M7.5 2.4c-.9 1 .9 1.8 0 3"/><path d="M11 2.4c-.9 1 .9 1.8 0 3"/><path d="M2 7.6h15.5v6.4a5.4 5.4 0 0 1-5.4 5.4H7.4A5.4 5.4 0 0 1 2 14z"/><path d="M17.5 9h1.4a2.7 2.7 0 0 1 0 5.4h-1.6"/><path d="M1.5 21.8h17"/><text x="9.75" y="15.4" text-anchor="middle" font-size="5.7" font-weight="800" font-family="system-ui,Arial,sans-serif" fill="currentColor" stroke="none">193</text></svg><span class="tab-lbl">Станица</span></button>
