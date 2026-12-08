@@ -41,7 +41,7 @@ input[type=date],input[type=text],input[type=tel],input[type=password],textarea{
 .names{line-height:1.65;font-size:.92rem;color:#fff}
 .team-1{border-left-color:#f87171}.team-1 h3,.team-1 .names{color:#fca5a5}
 .team-2{border-left-color:#fbbf24}.team-2 h3,.team-2 .names{color:#fcd34d}
-.team-3{border-left-color:#60a5fa}.team-3 h3,.team-3 .names{color:#93c5fd}
+.team-3{border-left-color:#1877F2}.team-3 h3,.team-3 .names{color:#5B9EFF}
 .team-4{border-left-color:#4ade80}.team-4 h3,.team-4 .names{color:#86efac}
 .field-status-name{display:inline;cursor:pointer;touch-action:manipulation;user-select:none}
 .field-status-name.on-field{font-weight:800;animation:field-blink 1s ease-in-out infinite}
@@ -71,7 +71,7 @@ input[type=date],input[type=text],input[type=tel],input[type=password],textarea{
 .shield{display:inline-flex;width:22px;height:22px;vertical-align:middle;flex-shrink:0}
 .shield svg{width:22px;height:22px;display:block}
 #currentDuty{background:linear-gradient(135deg,#1e3a5f,#1e293b);border:1px solid #3b82f6;position:relative;overflow:hidden}
-#currentDuty::before{content:"";position:absolute;top:0;left:0;right:0;height:3px;background:linear-gradient(90deg,#3b82f6,#60a5fa);animation:pulse 2s infinite}
+#currentDuty::before{content:"";position:absolute;top:0;left:0;right:0;height:3px;background:linear-gradient(90deg,#166FE5,#1877F2);animation:pulse 2s infinite}
 @keyframes pulse{0%,100%{opacity:1}50%{opacity:.5}}
 .now-badge{display:inline-block;background:#2563eb;color:#fff;font-size:.7rem;font-weight:700;padding:3px 8px;border-radius:20px;margin-left:6px}
 .live-time{font-size:.8rem;color:#94a3b8;margin-top:4px}
@@ -109,7 +109,7 @@ tr.weekend-row td:first-child{background:rgba(100,116,139,.14)}
 .notice{padding-right:48px}
 .notice-actions{display:flex;gap:8px;margin-top:10px;flex-wrap:wrap}
 .notice-actions button{flex:0 0 auto;min-height:36px;padding:8px 12px;font-size:.85rem}
-a{color:#60a5fa}
+a{color:#1877F2}
 #splash{position:fixed;inset:0;z-index:99999;background:#05070b;display:flex;flex-direction:column;align-items:center;justify-content:center;transition:opacity .4s ease,visibility .4s ease;overflow:hidden}
 #splash.hide{opacity:0;visibility:hidden;pointer-events:none}
 #splash .splash-stars{position:absolute;inset:0;pointer-events:none;opacity:.55;background:
@@ -186,7 +186,7 @@ header.alarm-on::after{content:"🔥";position:absolute;bottom:4px;left:50%;tran
 .editor{display:none;margin-top:12px}
 .admin-panel{padding:8px 12px}
 .admin-gear{display:flex;align-items:center;justify-content:center;width:46px;height:46px;min-width:0;min-height:0;margin:0 auto;padding:0;border-radius:50%;background:#334155;border:1px solid #64748b;font-size:1.4rem;line-height:1;cursor:pointer}
-.admin-gear.open{background:#1d4ed8;border-color:#60a5fa}
+.admin-gear.open{background:#166FE5;border-color:#1877F2}
 .editor label{display:block;margin:14px 0 6px;font-size:.9rem;font-weight:600}
 .editor textarea{min-height:100px;resize:vertical;line-height:1.5}
 .actions{display:flex;flex-wrap:wrap;gap:8px;margin-top:12px}
@@ -393,11 +393,11 @@ header .emblem-face.back .year-193{
 
 .daily-intervention.team-1,.duty-report-preview.team-1,.notice.team-1{border-left:5px solid #f87171}
 .daily-intervention.team-2,.duty-report-preview.team-2,.notice.team-2{border-left:5px solid #fbbf24}
-.daily-intervention.team-3,.duty-report-preview.team-3,.notice.team-3{border-left:5px solid #60a5fa}
+.daily-intervention.team-3,.duty-report-preview.team-3,.notice.team-3{border-left:5px solid #1877F2}
 .daily-intervention.team-4,.duty-report-preview.team-4,.notice.team-4{border-left:5px solid #4ade80}
 .daily-intervention.team-1 strong,.duty-report-preview.team-1 .report-heading,.notice.team-1 .notice-meta{color:#fca5a5}
 .daily-intervention.team-2 strong,.duty-report-preview.team-2 .report-heading,.notice.team-2 .notice-meta{color:#fcd34d}
-.daily-intervention.team-3 strong,.duty-report-preview.team-3 .report-heading,.notice.team-3 .notice-meta{color:#93c5fd}
+.daily-intervention.team-3 strong,.duty-report-preview.team-3 .report-heading,.notice.team-3 .notice-meta{color:#5B9EFF}
 .daily-intervention.team-4 strong,.duty-report-preview.team-4 .report-heading,.notice.team-4 .notice-meta{color:#86efac}
 .duty-report-preview{white-space:pre-wrap;border:1px solid #475569;border-left-width:5px;border-radius:10px;padding:12px;background:#0f172a;color:#e2e8f0;max-height:420px;overflow:auto}
 </style>
@@ -407,18 +407,18 @@ header .emblem-face.back .year-193{
   --font-head:'Fira Sans Condensed','Fira Sans','Arial Narrow','Roboto Condensed',system-ui,sans-serif;
   --font-body:'Fira Sans',system-ui,-apple-system,'Segoe UI',Roboto,sans-serif;
   --red:#e8402f;--amber:#ffb800;
-  --t1:#f87171;--t2:#fbbf24;--t3:#60a5fa;--t4:#4ade80;--ink:#16120a;
+  --t1:#f87171;--t2:#fbbf24;--t3:#1877F2;--t4:#4ade80;--ink:#16120a;
 }
 body.shift-night{
   --bg:#0c0e11;--surface:#15181d;--surface-2:#1c2026;--line:#2a2f37;--text:#eef0f3;--muted:#9aa3ae;
   --input:#0f1216;--btn:#2a3038;--btn-ink:#fff;--amber-ink:#ffb800;--silver:#c9d1d9;
-  --t1t:#fca5a5;--t2t:#fcd34d;--t3t:#93c5fd;--t4t:#86efac;
+  --t1t:#fca5a5;--t2t:#fcd34d;--t3t:#5B9EFF;--t4t:#86efac;
   color-scheme:dark;
 }
 body.shift-day{
   --bg:#e6e9ed;--surface:#ffffff;--surface-2:#f1f3f6;--line:#d3d8de;--text:#12151a;--muted:#566170;
   --input:#ffffff;--btn:#dfe3e8;--btn-ink:#12151a;--amber-ink:#9a5b00;--silver:#9aa4b0;
-  --t1t:#b42323;--t2t:#8a5a00;--t3t:#1d4ed8;--t4t:#137a3a;
+  --t1t:#b42323;--t2t:#8a5a00;--t3t:#0d65d9;--t4t:#137a3a;
   color-scheme:light;
 }
 body{background:var(--bg) !important;color:var(--text);font-family:var(--font-body);font-size:16px;line-height:1.4}
@@ -1145,10 +1145,10 @@ header#mainHeader{padding-bottom:14px !important}
 @media (prefers-reduced-motion:reduce){.fold-btn .chev{transition:none}}
 </style>
 <style id="v71-ui">
-/* Сина смена: navy */
-body.shift-day{--t3:#1e40af;--t3t:#1e3a8a}
-body.shift-night{--t3:#3a60d6;--t3t:#aac6ff}
-:root{--t3:#1e40af}
+/* Сина смена: Facebook blue */
+body.shift-day{--t3:#1877F2;--t3t:#0d65d9}
+body.shift-night{--t3:#1877F2;--t3t:#5B9EFF}
+:root{--t3:#1877F2}
 .team-3{border-left-color:var(--t3)}
 .daily-intervention.team-3,.duty-report-preview.team-3,.notice.team-3{border-left-color:var(--t3)}
 .daily-intervention.team-3 strong,.duty-report-preview.team-3 .report-heading,.notice.team-3 .notice-meta{color:var(--t3t)}
@@ -1323,7 +1323,6 @@ body.shift-day .abs-vacation{color:#0369a1}body.shift-day .abs-free{color:#15803
 <div class="panel station-card"><h2>Совет за безбедност</h2><p class="st-text" id="stTip"></p></div>
 <div class="panel station-card" id="galPanel">
   <h2>Галерија</h2>
-  <p class="note">Само за најавени пожарникари. Слики од интервенции и од станицата.</p>
   <input type="file" id="galFile" accept="image/*" hidden onchange="galPick(this)">
   <button type="button" class="green full" id="galAddBtn" onclick="document.getElementById('galFile').click()">Додај слика</button>
   <div id="galForm" class="gal-form" style="display:none">
@@ -1582,7 +1581,7 @@ function checkIncomingAlerts(data){
 const ICON_CALL='<svg viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M22 16.9v3a2 2 0 0 1-2.2 2 19.8 19.8 0 0 1-8.6-3.1 19.5 19.5 0 0 1-6-6A19.8 19.8 0 0 1 2.1 4.2 2 2 0 0 1 4.1 2h3a2 2 0 0 1 2 1.7c.1 1 .4 1.9.7 2.8a2 2 0 0 1-.5 2.1L8.1 9.9a16 16 0 0 0 6 6l1.3-1.3a2 2 0 0 1 2.1-.4c.9.3 1.8.6 2.8.7a2 2 0 0 1 1.7 2z"/></svg>';
 const ICON_SMS='<svg viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 12a8 8 0 0 1-11.6 7.1L3 21l1.9-5.4A8 8 0 1 1 21 12z"/></svg>';
 const ICON_TRUCK='<svg viewBox="0 0 32 32" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2 21V10h16v11M18 14h6l4 4v3H18"/><circle cx="8" cy="23" r="2.6" fill="var(--surface-2)"/><circle cx="23" cy="23" r="2.6" fill="var(--surface-2)"/><path d="M6 6h8M10 6v4"/></svg>';
-const SHIELD_COLORS = {1:"#f87171",2:"#fbbf24",3:"#60a5fa",4:"#4ade80"};
+const SHIELD_COLORS = {1:"#f87171",2:"#fbbf24",3:"#1877F2",4:"#4ade80"};
 function shield(n){
   const c = SHIELD_COLORS[n] || "#94a3b8";
   return `<span class="shield" title="Смена ${n}"><svg viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg"><path fill="${c}" stroke="#0f172a" stroke-width="1" d="M12 2l8 3v6c0 5.25-3.4 9.74-8 11-4.6-1.26-8-5.75-8-11V5l8-3z"/></svg></span>`;
@@ -2787,8 +2786,7 @@ function renderDrill(){
   host.innerHTML='<h2>Вежба на денот</h2>'
    +'<div class="dr-head"><span class="dr-ico"><svg viewBox="0 0 24 24" aria-hidden="true">'+DRILL_ICONS[d.c]+'</svg></span><div><div class="dr-cat">'+DRILL_CATS[d.c]+'</div><h3 class="dr-title">'+escapeHTML(d.t)+'</h3></div></div>'
    +(quiz?'<p class="st-text">'+escapeHTML(d.s[0])+'</p><div class="info-row"><button type="button" class="info-btn" aria-expanded="false" onclick="toggleInfo(\'drAns\',this)">Покажи одговор</button></div><p class="info-text dr-ans" id="drAns" hidden>'+escapeHTML(d.n)+'</p>'
-          :'<ol class="dr-steps">'+d.s.map(x=>'<li>'+escapeHTML(x)+'</li>').join("")+'</ol>'+(d.n?'<p class="dr-tip">'+escapeHTML(d.n)+'</p>':''))
-   +'<p class="note dr-note">Вежбај безбедно, во согласност со кондицијата и упатствата на командирот.</p>';
+          :'<ol class="dr-steps">'+d.s.map(x=>'<li>'+escapeHTML(x)+'</li>').join("")+'</ol>'+(d.n?'<p class="dr-tip">'+escapeHTML(d.n)+'</p>':''));
 }
 function renderStation(){
   const d=new Date(),n=stationDayNumber(d);
@@ -2837,13 +2835,13 @@ async function galLoad(reset){
 }
 function renderGallery(){
   const g=document.getElementById("galGrid");if(!g)return;
-  g.innerHTML=galItems.length?galItems.filter(it=>GAL_OK.test(String(it.t))).map(it=>`<button type="button" class="gal-th" onclick="openPhoto('${String(it.id).replace(/[^\w-]/g,"")}')" aria-label="Отвори слика"><img src="${it.t}" alt="" loading="lazy"></button>`).join(""):'<p class="note" style="grid-column:1/-1">Сè уште нема слики. Додај ја првата.</p>';
+  g.innerHTML=galItems.length?galItems.filter(it=>GAL_OK.test(String(it.t))).map(it=>`<button type="button" class="gal-th" onclick="openPhoto('${String(it.id).replace(/[^\w-]/g,"")}')" aria-label="Отвори слика"><img src="${it.t}" alt="" loading="lazy"></button>`).join(""):'';
 }
 async function galMaintain(){
   try{
     const m=await db.collection("stationMeta").doc("count").get();
     const n=m.exists?(m.data().n||0):0;
-    const info=document.getElementById("galInfo");if(info)info.textContent="Слики: "+n+" од "+GAL_MAX+" (администратор)";
+    const info=document.getElementById("galInfo");if(info)info.textContent="";
     if(n>GAL_MAX){
       const k=n-GAL_MAX;
       const old=await db.collection("stationThumbs").orderBy("ts","asc").limit(k).get();
