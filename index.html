@@ -975,6 +975,10 @@ body:not(.is-admin) .admin-only{display:none !important}
 .login-sub{margin:0 0 14px;color:var(--muted,#9aa3ae);font-size:.92rem}
 .login-card label{display:block;text-align:left;margin:10px 0 5px;font-weight:700;font-size:.9rem}
 .login-card input{width:100%;box-sizing:border-box;font-size:1rem;padding:12px 14px;border-radius:10px;border:1px solid var(--line,#2a2f37);background:var(--input,#0f1216);color:var(--text,#eef0f3);min-height:48px}
+.login-field{position:relative}
+.login-ghost{position:absolute;left:15px;right:10px;top:0;bottom:0;display:none;align-items:center;white-space:pre;overflow:hidden;pointer-events:none;font:inherit;font-size:1rem;line-height:1}
+.login-ghost #loginGhostTxt{visibility:hidden}
+.login-ghost #loginGhostSfx{color:var(--muted,#9aa3ae)}
 .login-card button{margin-top:16px}
 #loginError{min-height:1.2em;margin:10px 0 0;color:#f87171;font-size:.9rem;font-weight:600}
 .login-note{margin:8px 0 0;color:var(--muted,#9aa3ae);font-size:.78rem}
@@ -1534,7 +1538,7 @@ body.shift-night .panel{
     <h1>ТППЕ СТРУМИЦА</h1>
     <p class="login-sub">Најави се за да продолжиш</p>
     <label for="loginEmail">Корисничко име</label>
-    <input id="loginEmail" name="username" type="text" inputmode="email" placeholder="на пр. gonev" autocomplete="username" autocapitalize="none" spellcheck="false" required>
+    <div class="login-field"><input id="loginEmail" name="username" type="text" inputmode="email" placeholder="Корисничко име" autocomplete="username" autocapitalize="none" spellcheck="false" required oninput="loginGhost()"><div class="login-ghost" aria-hidden="true"><span id="loginGhostTxt"></span><span id="loginGhostSfx">@tppe-strumica.app</span></div></div>
     <label for="loginPass">Лозинка</label>
     <input id="loginPass" name="password" type="password" autocomplete="current-password" required>
     <button type="submit" id="loginBtn" class="green full">Најави се</button>
@@ -3302,6 +3306,12 @@ function loginMessage(err){
   if(c==="auth/network-request-failed")return "Нема интернет врска.";
   if(c==="auth/user-disabled")return "Оваа сметка е оневозможена. Обрати се кај администраторот.";
   return "Најавата не успеа. Обиди се повторно.";
+}
+function loginGhost(){
+  const i=document.getElementById("loginEmail"),g=i&&i.parentNode.querySelector(".login-ghost");if(!g)return;
+  const v=i.value||"";
+  g.style.display=v&&v.indexOf("@")<0?"flex":"none";
+  document.getElementById("loginGhostTxt").textContent=v;
 }
 function doLogin(e){
   if(e)e.preventDefault();
