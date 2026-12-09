@@ -1380,6 +1380,14 @@ body.shift-night .panel{
   .splash-flip-inner{animation:none}
 }
 </style>
+<style id="v79-free-tags">
+/* Слободни: кратенка и бројач — светло сива позадина, темни букви */
+.abs-tag,.abs-tag.abs-vacation,.abs-tag.abs-free,.abs-tag.abs-sick,.abs-tag.abs-duty,.abs-tag.abs-other,body.shift-day .abs-tag{background:#d9dce1 !important;color:#1f2329 !important;font-weight:800}
+.absent-head b,body.shift-day .absent-head b{background:#d9dce1 !important;color:#1f2329 !important}
+.absent-section .absent-name,.absent-list .absent-name{background:#d9dce1 !important;color:#1f2329 !important;border:1px solid rgba(31,35,41,.22) !important}
+.absent-section .absent-name *,.absent-list .absent-name *{color:#1f2329 !important}
+.absent-mode-btn svg{display:block;margin:auto}
+</style>
 </head>
 <body>
 <script>document.body.classList.add((new Date().getHours()>=7&&new Date().getHours()<19)?"shift-day":"shift-night");</script>
@@ -1432,8 +1440,8 @@ body.shift-night .panel{
   <h2><span class="h2-title">Во моментов</span> <span class="now-badge">LIVE</span><span class="count-chips"><span class="count-chip called" title="Повикани од приправност"><b id="calledCountBadge">0</b><span>повикани</span></span><span class="count-chip field" title="Пожарникари на терен"><b id="fieldCountBadge">0</b><span>на терен</span></span></span></h2>
   <div id="currentContent">Се вчитува...</div>
   <div class="live-time" id="liveClock" style="display:none"></div>
-  <div class="info-text duty-hint" id="dutyHint" hidden><b>Замена:</b> задржи го името и повлечи го врз името на колега од друга смена, па потврди. Двајцата си ги разменуваат местата до 07:00 наредното утро, а името останува во бојата на својата смена. За откажување допри ↔.<br><b>Отсутен:</b> вклучи го ⛔ (долу десно), допри на името и избери вид (одмор, слободен ден, боледување...). Допри пак за враќање.<br><b>На терен / повикан:</b> двоен допир на име = на терен (трепка); задржи = повикан од приправност (бело).<br><b>Редослед:</b> дежурна → приправна → наредна → слободна.</div>
-  <div class="absent-mode-bar"><button type="button" class="info-btn" onclick="toggleInfo('dutyHint',this)" aria-expanded="false">ⓘ Како работи</button><button type="button" id="absentModeBtn" class="absent-mode-btn" onclick="toggleAbsentMode()" aria-pressed="false" aria-label="Режим отсутни" title="Отсутни">⛔</button></div>
+  <div class="info-text duty-hint" id="dutyHint" hidden><b>Замена:</b> задржи го името и повлечи го врз името на колега од друга смена, па потврди. Двајцата си ги разменуваат местата до 07:00 наредното утро, а името останува во бојата на својата смена. За откажување допри ↔.<br><b>Слободен:</b> вклучи го копчето со куќа (долу десно), допри на името и избери вид (ГО, СД, боледување, службено...). Допри пак за враќање.<br><b>На терен / повикан:</b> двоен допир на име = на терен (трепка); задржи = повикан од приправност (бело).<br><b>Редослед:</b> дежурна → приправна → наредна → слободна.</div>
+  <div class="absent-mode-bar"><button type="button" class="info-btn" onclick="toggleInfo('dutyHint',this)" aria-expanded="false">ⓘ Како работи</button><button type="button" id="absentModeBtn" class="absent-mode-btn" onclick="toggleAbsentMode()" aria-pressed="false" aria-label="Режим слободни" title="Слободни"><svg viewBox="0 0 24 24" width="26" height="26" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 11.5 11 4.5l8 7"/><path d="M5.5 10v9.5h11V10"/><path d="M9.5 19.5v-5h3v5"/><circle cx="18" cy="18" r="5" fill="#16a34a" stroke="#fff" stroke-width="1.4"/><path d="M15.6 18l1.7 1.7 3-3.2" stroke="#fff" stroke-width="1.8"/></svg></button></div>
 </div>
 <div class="panel" id="fleetPanel">
   <h2>Возен парк</h2>
@@ -1654,8 +1662,8 @@ body.shift-night .panel{
 </div>
 <nav id="tabBar" aria-label="Главна навигација"><div class="tabbar-in">
   <button type="button" class="tab-btn active" data-tab="home" aria-label="Дежурана" onclick="showTab('home')" aria-current="page"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="2.5" y="3.5" width="19" height="12.5" rx="2.2"/><path d="M7.5 20.5h9M12 16v4.5"/><path d="M6 8h5.5M6 11h8M6 14h4"/><circle cx="17.2" cy="8.2" r="1.7"/><path d="M17.2 6.2v.4M17.2 9.8v.4M15.2 8.2h.4M18.8 8.2h.4"/></svg><span class="tab-lbl">Дежурана</span></button>
-  <button type="button" class="tab-btn" data-tab="calendar" aria-label="Календар" onclick="showTab('calendar')"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3.5" y="5" width="17" height="15.5" rx="2.5"/><path d="M3.5 10h17M8 3v4M16 3v4"/><path d="M8 14h2M14 14h2M8 17.5h2"/></svg><span class="tab-lbl">Календар</span></button>
   <button type="button" class="tab-btn" data-tab="phones" aria-label="Именик" onclick="showTab('phones')"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="5.5" y="3" width="14" height="18" rx="2.2"/><circle cx="12.5" cy="10" r="2.5"/><path d="M8.5 16.8c.8-2 2.2-3 4-3s3.2 1 4 3"/><path d="M2.8 7.5h2.7M2.8 12h2.7M2.8 16.5h2.7"/></svg><span class="tab-lbl">Именик</span></button>
+  <button type="button" class="tab-btn" data-tab="calendar" aria-label="Календар" onclick="showTab('calendar')"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3.5" y="5" width="17" height="15.5" rx="2.5"/><path d="M3.5 10h17M8 3v4M16 3v4"/><path d="M8 14h2M14 14h2M8 17.5h2"/></svg><span class="tab-lbl">Календар</span></button>
   <button type="button" class="tab-btn" data-tab="station" aria-label="Станица" onclick="showTab('station')"><svg class="cup-ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M7.5 2.4c-.9 1 .9 1.8 0 3"/><path d="M11 2.4c-.9 1 .9 1.8 0 3"/><path d="M2 7.6h15.5v6.4a5.4 5.4 0 0 1-5.4 5.4H7.4A5.4 5.4 0 0 1 2 14z"/><path d="M17.5 9h1.4a2.7 2.7 0 0 1 0 5.4h-1.6"/><path d="M1.5 21.8h17"/><text x="9.75" y="15.4" text-anchor="middle" font-size="5.7" font-weight="800" font-family="system-ui,Arial,sans-serif" fill="currentColor" stroke="none">193</text></svg><span class="tab-lbl">Станица</span></button>
 </div></nav>
 <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-app-compat.js"></script>
@@ -2389,12 +2397,12 @@ function personChip(name,n,isAbsent){
   const tel=getPhone(name);
   const label=tel?`<a href="tel:${escapeHTML(tel.replace(/\s+/g,''))}" style="color:inherit;text-decoration:underline" onclick="event.stopPropagation()">${escapeHTML(name)}</a>`:escapeHTML(name);
   const safe=JSON.stringify(name).replace(/</g,'\\u003c');
-  return `<span class="person-chip ${isAbsent?'absent-chip':''}" draggable="true" data-person="${escapeHTML(name)}" data-team="${n}" ondragstart="absenceDragStart(event)">${label}<button type="button" onclick='moveAbsence(${safe},${n},${!isAbsent})'>${isAbsent?'Врати':'Отсутен'}</button></span>`;
+  return `<span class="person-chip ${isAbsent?'absent-chip':''}" draggable="true" data-person="${escapeHTML(name)}" data-team="${n}" ondragstart="absenceDragStart(event)">${label}<button type="button" onclick='moveAbsence(${safe},${n},${!isAbsent})'>${isAbsent?'Врати':'Слободен'}</button></span>`;
 }
 function teamAbsenceCard(n){
   const members=mainTeam(n), gone=(absences[n]||[]).filter(x=>!nsSet(n).has(normName(x)));
   const present=members.filter(x=>!gone.includes(x));
-  return `<div class="shift team-${n}"><h3>${shield(n)} Смена ${n}</h3><div class="names">${present.map(x=>personChip(x,n,false)).join(" ")||'<span class="absence-empty">Нема присутни членови во листата.</span>'}</div>${nsNames(n)}<div class="absence-area"><div class="absence-title">⛔ Отсутни (${gone.length})</div><div class="absence-drop" data-drop-team="${n}" ondragover="absenceDragOver(event)" ondragleave="absenceDragLeave(event)" ondrop="absenceDrop(event,${n})">${gone.map(x=>personChip(x,n,true)).join(" ")||'<span class="absence-empty">Повлечи име тука за да го означиш како отсутен.</span>'}</div><div class="absence-hint">Повлечи име во ова поле или користи го копчето „Отсутен“. Промените се споделуваат со сите.</div></div></div>`;
+  return `<div class="shift team-${n}"><h3>${shield(n)} Смена ${n}</h3><div class="names">${present.map(x=>personChip(x,n,false)).join(" ")||'<span class="absence-empty">Нема присутни членови во листата.</span>'}</div>${nsNames(n)}<div class="absence-area"><div class="absence-title">Слободни (${gone.length})</div><div class="absence-drop" data-drop-team="${n}" ondragover="absenceDragOver(event)" ondragleave="absenceDragLeave(event)" ondrop="absenceDrop(event,${n})">${gone.map(x=>personChip(x,n,true)).join(" ")||'<span class="absence-empty">Повлечи име тука за да го означиш како отсутен.</span>'}</div><div class="absence-hint">Повлечи име во ова поле или користи го копчето „Отсутен“. Промените се споделуваат со сите.</div></div></div>`;
 }
 function absenceDragStart(e){const el=e.currentTarget;e.dataTransfer.setData("text/plain",JSON.stringify({name:el.dataset.person,team:Number(el.dataset.team)}));e.dataTransfer.effectAllowed="move";}
 function absenceDragOver(e){e.preventDefault();e.currentTarget.classList.add("drag-over");}
@@ -2406,9 +2414,9 @@ function absInfo(name){return (absences.info&&absences.info[name])||null;}
 function absTag(name){
   const inf=absInfo(name);if(!inf)return "";
   let t=ABS_TYPES[inf.t]?inf.t:"other";
-  if(t==="sick"&&!window.IS_ADMIN)return inf.until?`<em class="abs-tag abs-other">до ${escapeHTML(String(inf.until).slice(8,10)+"."+String(inf.until).slice(5,7))}</em>`:"";
+  if(t==="sick"&&!window.IS_ADMIN)return inf.until?`<em class="abs-tag abs-other">до ${escapeHTML(String(inf.until).slice(8,10)+"."+String(inf.until).slice(5,7)+"."+String(inf.until).slice(0,4))}</em>`:"";
   const y=ABS_TYPES[t];
-  const un=inf.until&&/^\d{4}-\d{2}-\d{2}$/.test(inf.until)?" · до "+inf.until.slice(8,10)+"."+inf.until.slice(5,7):"";
+  const un=inf.until&&/^\d{4}-\d{2}-\d{2}$/.test(inf.until)?" · до "+inf.until.slice(8,10)+"."+inf.until.slice(5,7)+"."+inf.until.slice(0,4):"";
   if(t==="other"&&!un)return "";
   return `<em class="abs-tag abs-${t}"${y.a?` title="${y.l}"`:""}>${t==="other"?"":y.a}${un}</em>`;
 }
@@ -3114,7 +3122,7 @@ function closeAdminSheet(){
 }
 /* ===== Лизгање лево/десно меѓу табовите ===== */
 (function(){
-  const ORDER=["home","calendar","phones","station"];
+  const ORDER=["home","phones","calendar","station"];
   let sx=0,sy=0,st=0,ok=false;
   const vis=id=>{const e=document.getElementById(id);if(!e)return false;const c=getComputedStyle(e);return c.display!=="none"&&c.visibility!=="hidden"&&e.offsetWidth>0;};
   const hscroll=el=>{while(el&&el!==document.body){if(el.scrollWidth>el.clientWidth+2){const o=getComputedStyle(el).overflowX;if(o==="auto"||o==="scroll")return true;}el=el.parentElement;}return false;};
@@ -3461,7 +3469,7 @@ function buildDutyReportText(){
       "   На терен: "+(who("field").join(", ")||"—"),
       "   Повикани: "+(who("called").join(", ")||"—"));
   });
-  lines.push("","ОТСУТНИ ТОЈ ДЕН",absent.join(", ")||"Нема евидентирани отсутни.");
+  lines.push("","СЛОБОДНИ ТОЈ ДЕН",absent.join(", ")||"Нема евидентирани слободни.");
   return lines.join("\n");
 }
 function openDutyReport(){
