@@ -1391,6 +1391,9 @@ body.shift-night .panel{
 .absent-section .absent-name,.absent-list .absent-name{background:#d9dce1 !important;color:#1f2329 !important;border:1px solid rgba(31,35,41,.22) !important}
 .absent-section .absent-name *,.absent-list .absent-name *{color:#1f2329 !important}
 .absent-mode-btn svg{display:block;margin:auto}
+#updBanner{position:fixed;left:12px;right:12px;bottom:calc(84px + env(safe-area-inset-bottom));z-index:9500;max-width:520px;margin:0 auto;display:flex;align-items:center;gap:10px;justify-content:space-between;padding:12px 14px;border-radius:14px;background:#ffb800;color:#1a1300;font-weight:700;font-size:.92rem;box-shadow:0 10px 30px rgba(0,0,0,.45)}
+#updBanner button{flex:none;min-height:40px;padding:0 16px;border:0;border-radius:10px;background:#1a1300;color:#ffb800;font:inherit;font-weight:800;cursor:pointer}
+.absent-mode-btn svg{display:block;margin:auto}
 </style>
 </head>
 <body>
@@ -2931,6 +2934,7 @@ function postSurplusNotice(){
   if(!requirePin())return;
   const y=monthDate.getFullYear(),m=monthDate.getMonth();
   const mn=MK_MONTHS[m]+" "+y;
+  if(notices.some(x=>String((x&&x.text)||"").indexOf("ВИШОК ЧАСОВИ — "+mn+"\n")===0)){balToast("Вишок часовите за "+mn+" веќе се објавени. Ако треба да се објават повторно, прво избриши ја старата објава од огласната табла.",true);return;}
   const {stats,adminHours}=computeMonthShiftHours(y,m);
   const lines=[];for(let n=1;n<=4;n++){const s=stats[n];const ex=s.total-s.holiday-adminHours;lines.push("Смена "+n+": "+(ex>0?"+":"")+ex+" ч");}
   if(!confirm("Сигурен/на си дека сакаш да ги објавиш вишок часовите за "+mn+" на огласната табла?\n\n"+lines.join("\n")+"\n\nГи гледаат сите корисници."))return;
@@ -3349,7 +3353,20 @@ const today=new Date();
 document.getElementById("date").value=`${today.getFullYear()}-${String(today.getMonth()+1).padStart(2,"0")}-${String(today.getDate()).padStart(2,"0")}`;
 render(window.IS_ADMIN);updateCurrentDuty();setInterval(updateCurrentDuty,1000);
 
-if("serviceWorker" in navigator){window.addEventListener("load",()=>navigator.serviceWorker.register("./sw.js").catch(()=>{}))}
+if("serviceWorker" in navigator){
+  const hadCtl=!!navigator.serviceWorker.controller;let updShown=false;
+  navigator.serviceWorker.addEventListener("controllerchange",()=>{
+    if(!hadCtl||updShown)return;updShown=true;
+    const b=document.createElement("div");b.id="updBanner";b.setAttribute("role","status");
+    b.innerHTML='<span>Достапна е нова верзија на апликацијата.</span><button type="button" onclick="location.reload()">Освежи</button>';
+    document.body.appendChild(b);
+  });
+  window.addEventListener("load",()=>navigator.serviceWorker.register("./sw.js").then(reg=>{
+    const chk=()=>{try{reg.update();}catch(e){}};
+    document.addEventListener("visibilitychange",()=>{if(!document.hidden)chk();});
+    setInterval(chk,30*60*1000);
+  }).catch(()=>{}));
+}
 </script>
 
 <script>
