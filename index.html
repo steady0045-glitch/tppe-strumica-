@@ -1678,7 +1678,7 @@ body.shift-night .panel{
 <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-app-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-firestore-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-auth-compat.js"></script>
-  <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-messaging-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-messaging-compat.js"></script>
 
 <script>
 
@@ -1694,6 +1694,50 @@ const firebaseConfig = {
 firebase.initializeApp(firebaseConfig);
 const db = firebase.firestore();
 const auth = firebase.auth();
+
+// Firebase Cloud Messaging – регистрација на уред и испраќање преку Cloudflare Worker.
+const TPPE_VAPID_KEY = "BDV0_68KT_LWJ1DWGZqTa6pWS57iRqJ_TOnjVSS-47HvXboojGI_4iZEIKvc41vEfh7ntdApUuni-dAcNaxcKjI";
+const TPPE_WORKER_URL = "https://dawn-sun-2615.steady0045-5ca.workers.dev";
+async function enableTPPENotifications(){
+  try{
+    if(!("Notification" in window)){alert("Овој прелистувач не поддржува известувања.");return;}
+    if(!("serviceWorker" in navigator)){alert("Овој прелистувач не поддржува Service Worker.");return;}
+    const user=auth.currentUser;
+    if(!user){alert("Најавете се за да ги активирате известувањата.");return;}
+    const permission=await Notification.requestPermission();
+    if(permission!=="granted"){alert("Не е дозволено испраќање известувања.");return;}
+    await navigator.serviceWorker.register("./sw.js");
+    const registration=await navigator.serviceWorker.ready;
+    const messaging=firebase.messaging();
+    const token=await messaging.getToken({vapidKey:TPPE_VAPID_KEY,serviceWorkerRegistration:registration});
+    if(!token)throw new Error("Firebase не врати токен за овој уред.");
+    await db.collection("fcmTokens").doc(user.uid).set({token,uid:user.uid,email:user.email||"",updatedAt:Date.now()});
+    alert("Известувањата се успешно активирани на овој уред.");
+  }catch(error){console.error("TPPE push registration:",error);alert("Неуспешно активирање известувања: "+(error.message||error));}
+}
+window.enableTPPENotifications=enableTPPENotifications;
+async function sendTPPENotification(type,title,body){
+  const user=auth.currentUser;
+  if(!user){alert("Мора да бидете најавени.");return;}
+  try{
+    const idToken=await user.getIdToken();
+    const response=await fetch(TPPE_WORKER_URL+"/send/"+type,{method:"POST",headers:{"Authorization":"Bearer "+idToken,"Content-Type":"application/json"},body:JSON.stringify({title,body})});
+    const result=await response.json();
+    if(!response.ok||!result.ok)throw new Error(result.message||result.error||"Грешка при испраќање.");
+    alert("Испратени: "+result.sent+"\nНеуспешни: "+result.failed);
+    return result;
+  }catch(error){console.error("TPPE push send:",error);alert("Грешка при испраќање известување: "+error.message);}
+}
+window.sendTPPEIntervention=(title,body)=>sendTPPENotification("intervention",title,body);
+window.sendTPPENotice=(title,body)=>sendTPPENotification("notice",title,body);
+window.addEventListener("load",()=>{
+  if(document.getElementById("tppePushEnableButton"))return;
+  const button=document.createElement("button");
+  button.id="tppePushEnableButton";button.type="button";button.textContent="🔔 Активирај известувања";
+  button.style.cssText="position:fixed;right:12px;bottom:14px;z-index:9998;background:#b45309;color:#fff;border:1px solid #fbbf24;border-radius:12px;padding:11px 13px;font-size:13px;font-weight:700;box-shadow:0 4px 14px #0008;";
+  button.addEventListener("click",enableTPPENotifications);
+  document.body.appendChild(button);
+});
 // Админи: мора да се совпаѓа со списокот во firestore.rules
 const LOGIN_DOMAIN = "tppe-strumica.app"; // при најава се пишува само името, домейнот се додава автоматски
 const ADMIN_EMAILS = ["admin@tppe-strumica.app","gonev@tppe-strumica.app","janakiev@tppe-strumica.app","vstoilov@tppe-strumica.app","mitev@tppe-strumica.app","apostolov@tppe-strumica.app"];
@@ -2667,7 +2711,7 @@ function saveAlarmToCloud(){
     .catch(err=>{if(st){st.textContent="Грешка: "+err.message;st.style.color="#f87171";}
       if(typeof showToast==="function")showToast("Алармот не се зачува: "+err.message,true);});
 }
-function saveToCloud(skipPin=false){
+function saveToCloud(skipPin=false,onSuccess=null){
   if(!skipPin && !requirePin()) return;
   document.getElementById("syncStatus").textContent="Се зачувува...";
   document.getElementById("syncStatus").style.color="#fbbf24";
@@ -2675,7 +2719,8 @@ function saveToCloud(skipPin=false){
     .then(()=>{try{localStorage.setItem("tppeCache",JSON.stringify(payload()))}catch(e){}
       document.getElementById("syncStatus").textContent="● Зачувано во облак";
       document.getElementById("syncStatus").style.color="#4ade80";
-      if(typeof showToast==="function") showToast("✓ Зачувано во облак");})
+      if(typeof showToast==="function") showToast("✓ Зачувано во облак");
+      if(typeof onSuccess==="function") onSuccess();})
     .catch(err=>{document.getElementById("syncStatus").textContent="Грешка: "+err.message;
       document.getElementById("syncStatus").style.color="#f87171";
       if(typeof showToast==="function") showToast("Грешка: "+err.message,true); else alert("Грешка: "+err.message);});
@@ -2757,30 +2802,13 @@ function startOrAddAlarm(){
   list.push(item);
   alarm={active:true,location,details,startedAt,interventionId,dutyTeam:item.dutyTeam,interventions:list};
   logInterventionSnapshot(interventionId,startedAt,startedAt+1,true);
-  
-db.collection("dailyActivityEvents").add({
-  date:localISODate(new Date(startedAt)),
-  kind:"alarm_start",
-  interventionId,
-  place:location,
-  burning:details,
-  dutyTeam:item.dutyTeam,
-  ts:startedAt
-}).then(()=>{
-  if(typeof window.sendTPPEIntervention==="function"){
-    return window.sendTPPEIntervention(
-      "🚒 НОВА ИНТЕРВЕНЦИЈА",
-      "Место: "+location+
-      " | Настан: "+details+
-      " | Смена: "+item.dutyTeam
-    );
-  }
-}).catch(err=>{
-  console.warn("Daily alarm start history:",err);
-  if(typeof showToast==="function")
-    showToast("Не е зачувана историјата на интервенцијата. Проверете Firebase правила.",true);
-});
-  
+  db.collection("dailyActivityEvents").add({date:localISODate(new Date(startedAt)),kind:"alarm_start",interventionId,place:location,burning:details,dutyTeam:item.dutyTeam,ts:startedAt})
+    .then(()=>{
+      if(typeof window.sendTPPEIntervention==="function"){
+        return window.sendTPPEIntervention("🚒 НОВА ИНТЕРВЕНЦИЈА","Место: "+location+" | Настан: "+details+" | Смена: "+item.dutyTeam);
+      }
+    })
+    .catch(err=>{console.warn("Daily alarm start history:",err);if(typeof showToast==="function")showToast("Не е зачувана историјата на интервенцијата. Проверете Firebase правила.",true);});
   const loc=document.getElementById("alarmLocationInput");
   const desc=document.getElementById("alarmDetailsInput");
   if(loc) loc.value="";
@@ -2856,7 +2884,14 @@ function addNotice(){
   if(!text){alert("Напиши соопштение.");return;}
   const now=new Date();
   notices.unshift({id:"n"+Date.now(),text,ts:now.getTime(),date:mkDT(now,{weekday:"short",day:"2-digit",month:"short",time:true})});
-  ta.value="";render(true);saveToCloud();return true;
+  ta.value="";
+  render(true);
+  saveToCloud(true,()=>{
+    if(typeof window.sendTPPENotice==="function"){
+      window.sendTPPENotice("📢 НОВО СООПШТЕНИЕ",text);
+    }
+  });
+  return true;
 }
 function deleteNotice(id){
   if(!requirePin()) return;
@@ -3426,108 +3461,7 @@ if("serviceWorker" in navigator){
   loadWeather();setInterval(loadWeather,15*60*1000);
 })();
 </script>
-<script>
-const TPPE_VAPID_KEY = "BDV0_68KT_LWJ1DWGZqTa6pWS57iRqJ_TOnjVSS-47HvXboojGI_4iZEIKvc41vEfh7ntdApUuni-dAcNaxcKjI";
 
-async function enableTPPENotifications() {
-  try {
-    if (!("Notification" in window) || !("serviceWorker" in navigator)) {
-      alert("Овој прелистувач не поддржува Push известувања.");
-      return;
-    }
-
-    const user = auth.currentUser;
-    if (!user) {
-      alert("Прво најавете се во апликацијата.");
-      return;
-    }
-
-    const permission = await Notification.requestPermission();
-
-    if (permission !== "granted") {
-      alert("Не е дозволено примање известувања.");
-      return;
-    }
-
-    const registration = await navigator.serviceWorker.ready;
-    const messaging = firebase.messaging();
-
-    const token = await messaging.getToken({
-      vapidKey: TPPE_VAPID_KEY,
-      serviceWorkerRegistration: registration
-    });
-
-    if (!token) throw new Error("FCM token не е добиен.");
-
-    await db.collection("fcmTokens").doc(user.uid).set({
-      token: token,
-      uid: user.uid,
-      email: user.email || "",
-      updatedAt: firebase.firestore.FieldValue.serverTimestamp()
-    }, { merge: true });
-
-    alert("Известувањата се успешно активирани на овој уред.");
-
-  } catch (error) {
-    console.error("TPPE Push error:", error);
-    alert("Неуспешно активирање: " + error.message);
-  }
-}
-
-window.enableTPPENotifications = enableTPPENotifications;
-
-window.addEventListener("load", () => {
-  if (!document.getElementById("tppePushButton")) {
-    const button = document.createElement("button");
-    button.id = "tppePushButton";
-    button.type = "button";
-    button.textContent = "🔔 Активирај известувања";
-    button.style.cssText =
-      "position:fixed;bottom:85px;right:14px;z-index:9999;padding:12px 16px;border:0;border-radius:10px;background:#1877F2;color:white;font-weight:700;box-shadow:0 3px 12px #0004";
-    button.onclick = enableTPPENotifications;
-    document.body.appendChild(button);
-  }
-});
-  
-const TPPE_WORKER_URL = "https://dawn-sun-2615.steady0045-5ca.workers.dev";
-
-async function sendTPPENotification(type, title, body) {
-  const user = auth.currentUser;
-  if (!user) {
-    alert("Мора да бидете најавени.");
-    return;
-  }
-
-  try {
-    const idToken = await user.getIdToken();
-    const response = await fetch(TPPE_WORKER_URL + "/send/" + type, {
-      method: "POST",
-      headers: {
-        "Authorization": "Bearer " + idToken,
-        "Content-Type": "application/json"
-      },
-      body: JSON.stringify({ title, body })
-    });
-
-    const result = await response.json();
-    if (!response.ok || !result.ok) {
-      throw new Error(result.message || result.error || "Грешка при испраќање.");
-    }
-
-    alert("Испратени: " + result.sent + "\nНеуспешни: " + result.failed);
-    return result;
-  } catch (error) {
-    console.error(error);
-    alert("Грешка: " + error.message);
-  }
-}
-
-window.sendTPPEIntervention = (title, body) =>
-  sendTPPENotification("intervention", title, body);
-
-window.sendTPPENotice = (title, body) =>
-  sendTPPENotification("notice", title, body);
-</script>
 <script>
 // Дневна евиденција на интервенции – синхронизирана преку Firebase.
 let dailyInterventions=[];
