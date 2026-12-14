@@ -2757,7 +2757,30 @@ function startOrAddAlarm(){
   list.push(item);
   alarm={active:true,location,details,startedAt,interventionId,dutyTeam:item.dutyTeam,interventions:list};
   logInterventionSnapshot(interventionId,startedAt,startedAt+1,true);
-  db.collection("dailyActivityEvents").add({date:localISODate(new Date(startedAt)),kind:"alarm_start",interventionId,place:location,burning:details,dutyTeam:item.dutyTeam,ts:startedAt}).catch(err=>{console.warn("Daily alarm start history:",err);if(typeof showToast==="function")showToast("Не е зачувана историјата на интервенцијата. Проверете Firebase правила.",true);});
+  
+db.collection("dailyActivityEvents").add({
+  date:localISODate(new Date(startedAt)),
+  kind:"alarm_start",
+  interventionId,
+  place:location,
+  burning:details,
+  dutyTeam:item.dutyTeam,
+  ts:startedAt
+}).then(()=>{
+  if(typeof window.sendTPPEIntervention==="function"){
+    return window.sendTPPEIntervention(
+      "🚒 НОВА ИНТЕРВЕНЦИЈА",
+      "Место: "+location+
+      " | Настан: "+details+
+      " | Смена: "+item.dutyTeam
+    );
+  }
+}).catch(err=>{
+  console.warn("Daily alarm start history:",err);
+  if(typeof showToast==="function")
+    showToast("Не е зачувана историјата на интервенцијата. Проверете Firebase правила.",true);
+});
+  
   const loc=document.getElementById("alarmLocationInput");
   const desc=document.getElementById("alarmDetailsInput");
   if(loc) loc.value="";
