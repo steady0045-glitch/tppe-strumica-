@@ -3404,6 +3404,68 @@ if("serviceWorker" in navigator){
 })();
 </script>
 
+const TPPE_VAPID_KEY = "BDV0_68KT_LWJ1DWGZqTa6pWS57iRqJ_TOnjVSS-47HvXboojGI_4iZEIKvc41vEfh7ntdApUuni-dAcNaxcKjI";
+
+async function enableTPPENotifications() {
+  try {
+    if (!("Notification" in window) || !("serviceWorker" in navigator)) {
+      alert("Овој прелистувач не поддржува Push известувања.");
+      return;
+    }
+
+    const user = auth.currentUser;
+    if (!user) {
+      alert("Прво најавете се во апликацијата.");
+      return;
+    }
+
+    const permission = await Notification.requestPermission();
+
+    if (permission !== "granted") {
+      alert("Не е дозволено примање известувања.");
+      return;
+    }
+
+    const registration = await navigator.serviceWorker.ready;
+    const messaging = firebase.messaging();
+
+    const token = await messaging.getToken({
+      vapidKey: TPPE_VAPID_KEY,
+      serviceWorkerRegistration: registration
+    });
+
+    if (!token) throw new Error("FCM token не е добиен.");
+
+    await db.collection("fcmTokens").doc(user.uid).set({
+      token: token,
+      uid: user.uid,
+      email: user.email || "",
+      updatedAt: firebase.firestore.FieldValue.serverTimestamp()
+    }, { merge: true });
+
+    alert("Известувањата се успешно активирани на овој уред.");
+
+  } catch (error) {
+    console.error("TPPE Push error:", error);
+    alert("Неуспешно активирање: " + error.message);
+  }
+}
+
+window.enableTPPENotifications = enableTPPENotifications;
+
+window.addEventListener("load", () => {
+  if (!document.getElementById("tppePushButton")) {
+    const button = document.createElement("button");
+    button.id = "tppePushButton";
+    button.type = "button";
+    button.textContent = "🔔 Активирај известувања";
+    button.style.cssText =
+      "position:fixed;bottom:85px;right:14px;z-index:9999;padding:12px 16px;border:0;border-radius:10px;background:#1877F2;color:white;font-weight:700;box-shadow:0 3px 12px #0004";
+    button.onclick = enableTPPENotifications;
+    document.body.appendChild(button);
+  }
+});
+  
 <script>
 // Дневна евиденција на интервенции – синхронизирана преку Firebase.
 let dailyInterventions=[];
