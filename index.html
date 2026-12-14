@@ -3403,7 +3403,7 @@ if("serviceWorker" in navigator){
   loadWeather();setInterval(loadWeather,15*60*1000);
 })();
 </script>
-
+<script>
 const TPPE_VAPID_KEY = "BDV0_68KT_LWJ1DWGZqTa6pWS57iRqJ_TOnjVSS-47HvXboojGI_4iZEIKvc41vEfh7ntdApUuni-dAcNaxcKjI";
 
 async function enableTPPENotifications() {
@@ -3466,6 +3466,45 @@ window.addEventListener("load", () => {
   }
 });
   
+const TPPE_WORKER_URL = "https://dawn-sun-2615.steady0045-5ca.workers.dev";
+
+async function sendTPPENotification(type, title, body) {
+  const user = auth.currentUser;
+  if (!user) {
+    alert("Мора да бидете најавени.");
+    return;
+  }
+
+  try {
+    const idToken = await user.getIdToken();
+    const response = await fetch(TPPE_WORKER_URL + "/send/" + type, {
+      method: "POST",
+      headers: {
+        "Authorization": "Bearer " + idToken,
+        "Content-Type": "application/json"
+      },
+      body: JSON.stringify({ title, body })
+    });
+
+    const result = await response.json();
+    if (!response.ok || !result.ok) {
+      throw new Error(result.message || result.error || "Грешка при испраќање.");
+    }
+
+    alert("Испратени: " + result.sent + "\nНеуспешни: " + result.failed);
+    return result;
+  } catch (error) {
+    console.error(error);
+    alert("Грешка: " + error.message);
+  }
+}
+
+window.sendTPPEIntervention = (title, body) =>
+  sendTPPENotification("intervention", title, body);
+
+window.sendTPPENotice = (title, body) =>
+  sendTPPENotification("notice", title, body);
+</script>
 <script>
 // Дневна евиденција на интервенции – синхронизирана преку Firebase.
 let dailyInterventions=[];
