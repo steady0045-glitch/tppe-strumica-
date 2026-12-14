@@ -1,8 +1,11 @@
-
 importScripts(
   "https://www.gstatic.com/firebasejs/10.14.1/firebase-app-compat.js",
   "https://www.gstatic.com/firebasejs/10.14.1/firebase-messaging-compat.js"
 );
+
+const APP_URL = "https://steady0045-glitch.github.io/tppe-strumica-/";
+const APP_ORIGIN = "https://steady0045-glitch.github.io";
+const APP_PATH = "/tppe-strumica-/";
 
 const firebaseConfig = {
   apiKey: "AIzaSyB6yZwW88e6pNEuoy0M6yAFv_5v_7G8_HM",
@@ -22,40 +25,62 @@ messaging.onBackgroundMessage((payload) => {
   const notification = payload.notification || {};
 
   const title = notification.title || data.title || "ТППЕ Струмица";
-  const options = {
+
+  return self.registration.showNotification(title, {
     body: notification.body || data.body || "Имате ново известување.",
-    icon: "./icons/icon-192.png",
-    badge: "./icons/icon-192.png",
+    icon: APP_URL + "icons/icon-192.png",
+    badge: APP_URL + "icons/icon-192.png",
     data: {
-      url: data.url || "./"
+      url: APP_URL
     },
     tag: data.tag || "tppe-notification"
-  };
-
-  return self.registration.showNotification(title, options);
+  });
 });
 
-self.addEventListener("notificationclick", event => {
+// Отворање на апликацијата при клик на известување
+self.addEventListener("notificationclick", (event) => {
   event.notification.close();
+  event.stopImmediatePropagation();
 
-  const target = new URL(
-    event.notification.data?.url || "./",
-    self.location.origin
-  ).href;
+  const requestedUrl = event.notification.data?.url || APP_URL;
+  let targetUrl;
 
-  event.waitUntil(
-    clients.matchAll({ type: "window", includeUncontrolled: true }).then(list => {
-      for (const client of list) {
-        if (client.url.startsWith(self.location.origin) && "focus" in client) {
-          return client.navigate(target).then(() => client.focus());
+  try {
+    targetUrl = new URL(requestedUrl, APP_URL);
+
+    if (
+      targetUrl.origin !== APP_ORIGIN ||
+      !targetUrl.pathname.startsWith(APP_PATH)
+    ) {
+      targetUrl = new URL(APP_URL);
+    }
+  } catch {
+    targetUrl = new URL(APP_URL);
+  }
+
+  event.waitUntil((async () => {
+    const windowClients = await clients.matchAll({
+      type: "window",
+      includeUncontrolled: true
+    });
+
+    for (const client of windowClients) {
+      if (client.url.startsWith(APP_URL)) {
+        try {
+          await client.navigate(targetUrl.href);
+          return await client.focus();
+        } catch {
+          break;
         }
       }
-      return clients.openWindow(target);
-    })
-  );
+    }
+
+    return clients.openWindow(targetUrl.href);
+  })());
 });
 
-const CACHE_NAME = "tppe-strumica-v89";
+// Кеширање
+const CACHE_NAME = "tppe-strumica-v90";
 
 const ASSETS = [
   "./",
@@ -70,71 +95,76 @@ const ASSETS = [
   "./icons/apple-touch-icon.png"
 ];
 
-self.addEventListener("install", e =>
-  e.waitUntil(
+self.addEventListener("install", (event) => {
+  event.waitUntil(
     caches.open(CACHE_NAME)
-      .then(c => c.addAll(ASSETS))
+      .then(cache => cache.addAll(ASSETS))
       .then(() => self.skipWaiting())
-  )
-);
+  );
+});
 
-self.addEventListener("activate", e =>
-  e.waitUntil(
+self.addEventListener("activate", (event) => {
+  event.waitUntil(
     caches.keys()
       .then(keys =>
         Promise.all(
-          keys.filter(k => k !== CACHE_NAME && k !== "tppe-fonts")
-            .map(k => caches.delete(k))
+          keys
+            .filter(key => key !== CACHE_NAME && key !== "tppe-fonts")
+            .map(key => caches.delete(key))
         )
       )
       .then(() => self.clients.claim())
-  )
-);
+  );
+});
 
-self.addEventListener("fetch", e => {
-  const fu = new URL(e.request.url);
+// Мрежни барања
+self.addEventListener("fetch", (event) => {
+  const requestUrl = new URL(event.request.url);
 
   if (
-    fu.hostname === "fonts.googleapis.com" ||
-    fu.hostname === "fonts.gstatic.com"
+    requestUrl.hostname === "fonts.googleapis.com" ||
+    requestUrl.hostname === "fonts.gstatic.com"
   ) {
-    e.respondWith(
-      caches.open("tppe-fonts").then(c =>
-        c.match(e.request).then(hit => {
-          const net = fetch(e.request)
-            .then(r => {
-              if (r && (r.ok || r.type === "opaque")) {
-                c.put(e.request, r.clone());
+    event.respondWith(
+      caches.open("tppe-fonts").then(cache =>
+        cache.match(event.request).then(cached => {
+          const network = fetch(event.request)
+            .then(response => {
+              if (response && (response.ok || response.type === "opaque")) {
+                cache.put(event.request, response.clone());
               }
-              return r;
+              return response;
             })
-            .catch(() => hit);
+            .catch(() => cached);
 
-          return hit || net;
+          return cached || network;
         })
       )
     );
     return;
   }
 
-  if (fu.origin !== self.location.origin) return;
+  if (requestUrl.origin !== self.location.origin) return;
 
-  if (e.request.mode === "navigate") {
-    e.respondWith(
-      fetch(e.request).then(response => {
-        if (response && response.ok) {
-          const copy = response.clone();
-          caches.open(CACHE_NAME).then(cache =>
-            cache.put("./index.html", copy)
-          );
-        }
-        return response;
-      }).catch(() => caches.match("./index.html"))
+  if (event.request.mode === "navigate") {
+    event.respondWith(
+      fetch(event.request)
+        .then(response => {
+          if (response && response.ok) {
+            const copy = response.clone();
+            caches.open(CACHE_NAME).then(cache =>
+              cache.put("./index.html", copy)
+            );
+          }
+          return response;
+        })
+        .catch(() => caches.match("./index.html"))
     );
     return;
   }
 
-  e.respondWith(
-    caches.match(e.request).then(cached => cached || fetch(e.request))
+  event.respondWith(
+    caches.match(event.request)
+      .then(cached => cached || fetch(event.request))
   );
 });
