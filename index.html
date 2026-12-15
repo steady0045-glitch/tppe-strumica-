@@ -1697,29 +1697,24 @@ const auth = firebase.auth();
 
 // Firebase Cloud Messaging – регистрација на уред и испраќање преку Cloudflare Worker.
 const TPPE_VAPID_KEY = "BDV0_68KT_LWJ1DWGZqTa6pWS57iRqJ_TOnjVSS-47HvXboojGI_4iZEIKvc41vEfh7ntdApUuni-dAcNaxcKjI";
-const TPPE_WORKER_URL = "https://dawn-sun-2615.steady0045-5ca.workers.dev";
-async function tppeRegisterPushForUser(user, askPermission){
-  if(!user || !("Notification" in window) || !("serviceWorker" in navigator)) return false;
-  let permission=Notification.permission;
-  if(permission==="default" && askPermission) permission=await Notification.requestPermission();
-  if(permission!=="granted") return false;
-  await navigator.serviceWorker.register("./sw.js");
-  const registration=await navigator.serviceWorker.ready;
-  const messaging=firebase.messaging();
-  const token=await messaging.getToken({vapidKey:TPPE_VAPID_KEY,serviceWorkerRegistration:registration});
-  if(!token) throw new Error("Firebase не врати токен за овој уред.");
-  await db.collection("fcmTokens").doc(user.uid).set({token,uid:user.uid,email:user.email||"",updatedAt:Date.now()});
-  try{localStorage.setItem("tppePushEnabled_"+user.uid,"1");}catch(e){}
-  const button=document.getElementById("tppePushEnableButton");
-  if(button)button.remove();
-  return true;
-}
+const TPPE_WORKER_URL = "https://tppe-push-service.steady0045-5ca.workers.dev";
 async function enableTPPENotifications(){
   try{
+    if(!("Notification" in window)){alert("Овој прелистувач не поддржува известувања.");return;}
+    if(!("serviceWorker" in navigator)){alert("Овој прелистувач не поддржува Service Worker.");return;}
     const user=auth.currentUser;
     if(!user){alert("Најавете се за да ги активирате известувањата.");return;}
-    const ok=await tppeRegisterPushForUser(user,true);
-    if(!ok){alert(Notification.permission==="denied"?"Известувањата се блокирани во поставките на прелистувачот.":"Не се активирани известувањата.");return;}
+    const permission=await Notification.requestPermission();
+    if(permission!=="granted"){alert("Не е дозволено испраќање известувања.");return;}
+    await navigator.serviceWorker.register("./sw.js");
+    const registration=await navigator.serviceWorker.ready;
+    const messaging=firebase.messaging();
+    const token=await messaging.getToken({vapidKey:TPPE_VAPID_KEY,serviceWorkerRegistration:registration});
+    if(!token)throw new Error("Firebase не врати токен за овој уред.");
+    await db.collection("fcmTokens").doc(user.uid).set({token,uid:user.uid,email:user.email||"",updatedAt:Date.now()});
+    try{localStorage.setItem("tppePushEnabled_"+user.uid,"1");}catch(e){}
+    const enableButton=document.getElementById("tppePushEnableButton");
+    if(enableButton)enableButton.remove();
     alert("Известувањата се успешно активирани на овој уред.");
   }catch(error){console.error("TPPE push registration:",error);alert("Неуспешно активирање известувања: "+(error.message||error));}
 }
@@ -1738,25 +1733,14 @@ async function sendTPPENotification(type,title,body){
 }
 window.sendTPPEIntervention=(title,body)=>sendTPPENotification("intervention",title,body);
 window.sendTPPENotice=(title,body)=>sendTPPENotification("notice",title,body);
-function tppeShowPushButton(){
-  if(!auth.currentUser || !("Notification" in window) || Notification.permission!=="default")return;
+window.addEventListener("load",()=>{
   if(document.getElementById("tppePushEnableButton"))return;
+  try{const uid=auth.currentUser&&auth.currentUser.uid;if(uid&&localStorage.getItem("tppePushEnabled_"+uid)==="1")return;}catch(e){}
   const button=document.createElement("button");
   button.id="tppePushEnableButton";button.type="button";button.textContent="🔔 Активирај известувања";
   button.style.cssText="position:fixed;right:12px;bottom:82px;z-index:9998;background:#b45309;color:#fff;border:1px solid #fbbf24;border-radius:12px;padding:11px 13px;font-size:13px;font-weight:700;box-shadow:0 4px 14px #0008;";
   button.addEventListener("click",enableTPPENotifications);
   document.body.appendChild(button);
-}
-auth.onAuthStateChanged(async user=>{
-  const existing=document.getElementById("tppePushEnableButton");if(existing)existing.remove();
-  if(!user)return;
-  if(!("Notification" in window))return;
-  if(Notification.permission==="granted"){
-    try{await tppeRegisterPushForUser(user,false);}
-    catch(e){console.warn("TPPE push token refresh:",e);}
-  }else if(Notification.permission==="default"){
-    tppeShowPushButton();
-  }
 });
 // Админи: мора да се совпаѓа со списокот во firestore.rules
 const LOGIN_DOMAIN = "tppe-strumica.app"; // при најава се пишува само името, домейнот се додава автоматски
@@ -3627,46 +3611,5 @@ function fallbackCopyReport(text){
 }
 document.addEventListener("DOMContentLoaded",initDailyReportEntries);
 </script>
-
-<style id="tppe-push-reader-style">
-#tppePushReader{position:fixed;inset:0;z-index:100020;background:rgba(2,6,23,.88);display:none;align-items:center;justify-content:center;padding:18px}
-#tppePushReader.show{display:flex}
-#tppePushReader .tppe-push-card{width:min(520px,100%);max-height:82vh;overflow:auto;background:#1e293b;border:1px solid #fbbf24;border-radius:16px;padding:20px;box-shadow:0 18px 55px #000b;color:#f8fafc}
-#tppePushReader h2{margin:0 0 12px;color:#fbbf24;font-size:1.12rem}
-#tppePushReader .tppe-push-body{white-space:pre-wrap;overflow-wrap:anywhere;line-height:1.6;font-size:1rem}
-#tppePushReader .tppe-push-close{width:100%;margin-top:18px;background:#b45309}
-</style>
-<script id="tppe-push-reader-script">
-(function(){
-  function openPushReader(){
-    const params=new URLSearchParams(location.search);
-    if(params.get("tppePush")!=="1")return;
-    const title=params.get("tppePushTitle")||"ТППЕ Струмица — известување";
-    const body=params.get("tppePushBody")||"Нема дополнителна содржина.";
-    const type=params.get("tppePushType")||"";
-    if(typeof showTab==="function")showTab("home",{noScroll:true});
-    let overlay=document.getElementById("tppePushReader");
-    if(!overlay){
-      overlay=document.createElement("div");overlay.id="tppePushReader";overlay.setAttribute("role","dialog");overlay.setAttribute("aria-modal","true");
-      const card=document.createElement("div");card.className="tppe-push-card";
-      const heading=document.createElement("h2");heading.id="tppePushReaderTitle";
-      const content=document.createElement("div");content.id="tppePushReaderBody";content.className="tppe-push-body";
-      const close=document.createElement("button");close.type="button";close.className="tppe-push-close";close.textContent="Затвори известување";close.addEventListener("click",()=>overlay.classList.remove("show"));
-      card.append(heading,content,close);overlay.appendChild(card);overlay.addEventListener("click",e=>{if(e.target===overlay)overlay.classList.remove("show");});document.body.appendChild(overlay);
-    }
-    document.getElementById("tppePushReaderTitle").textContent=title;
-    document.getElementById("tppePushReaderBody").textContent=body;
-    overlay.classList.add("show");
-    const cleanUrl=new URL(location.href);["tppePush","tppePushTitle","tppePushBody","tppePushType"].forEach(k=>cleanUrl.searchParams.delete(k));
-    history.replaceState({},"",cleanUrl.pathname+cleanUrl.search+cleanUrl.hash);
-    setTimeout(()=>{const card=overlay.querySelector(".tppe-push-card");if(card)card.scrollTop=0;},0);
-    if(type==="notice"){
-      setTimeout(()=>{const panel=document.getElementById("noticePanel");if(panel&&panel.style.display!=="none")panel.scrollIntoView({behavior:"smooth",block:"start"});},250);
-    }
-  }
-  if(document.readyState==="loading")document.addEventListener("DOMContentLoaded",openPushReader,{once:true});else openPushReader();
-})();
-</script>
-
 </body>
 </html>
