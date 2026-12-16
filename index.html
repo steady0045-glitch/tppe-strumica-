@@ -1109,7 +1109,16 @@ body.shift-day .station-card .st-kind{color:#8a5a00;background:rgba(245,185,66,.
 #galView{display:none;position:fixed;inset:0;z-index:9000;background:rgba(0,0,0,.93);align-items:center;justify-content:center;padding:16px}
 #galView.show{display:flex}
 #galView .gv-in{max-width:min(100%,720px);width:100%;display:flex;flex-direction:column;gap:12px;align-items:center}
-#gvImg{max-width:100%;max-height:68vh;object-fit:contain;border-radius:8px;transition:opacity .2s}
+#galView .gv-in{position:relative}
+#gvStage{width:100%;max-height:68vh;overflow:hidden;border-radius:8px;touch-action:none;display:flex;justify-content:center;align-items:center;cursor:zoom-in}
+#gvStage.zoomed{cursor:grab}
+#gvImg{max-width:100%;max-height:68vh;object-fit:contain;border-radius:8px;transition:opacity .2s;transform-origin:0 0;will-change:transform;user-select:none;-webkit-user-drag:none}
+#gvDel{position:absolute;top:6px;right:6px;z-index:3;width:34px;height:34px;border-radius:50%;border:0;background:rgba(0,0,0,.6);color:#fff;font-size:1.15rem;line-height:1;display:none;align-items:center;justify-content:center;cursor:pointer;padding:0;min-width:0;min-height:0}
+.gv-bar{display:flex;align-items:center;gap:10px;width:100%;justify-content:flex-start}
+#gvStar{display:flex;align-items:center;gap:6px;background:none;border:0;color:#cbd5e1;font-size:1.7rem;line-height:1;cursor:pointer;padding:2px 4px;min-width:0;min-height:0}
+#gvStar.on{color:#FBBF24}
+#gvStar small{font-size:.85rem;color:#eee}
+#gvClose{position:fixed;right:14px;bottom:14px;z-index:9001;padding:6px 14px;font-size:.8rem;min-height:0;min-width:0;border-radius:16px}
 #gvImg.loading{opacity:.75}
 .gv-meta{color:#eee;text-align:center;font-size:.95rem;line-height:1.4}
 .gv-actions{display:flex;gap:10px}
@@ -1508,8 +1517,11 @@ body.shift-night .panel{
   <p class="note" id="galInfo"></p>
 </div>
 <div id="galView" role="dialog" aria-modal="true" aria-label="Слика" onclick="if(event.target===this)closePhoto()">
-  <div class="gv-in"><img id="gvImg" alt=""><div id="gvMeta" class="gv-meta"></div>
-  <div class="gv-actions"><button type="button" class="secondary" id="gvDel" style="display:none" onclick="galDelete()">Избриши</button><button type="button" class="green" onclick="closePhoto()">Затвори</button></div></div>
+  <div class="gv-in"><button type="button" id="gvDel" aria-label="Избриши" onclick="galDelete()">✕</button>
+  <div id="gvStage"><img id="gvImg" alt=""></div>
+  <div class="gv-bar"><button type="button" id="gvStar" aria-label="Ми се допаѓа" onclick="galLike()">☆</button></div>
+  <div id="gvMeta" class="gv-meta"></div></div>
+  <button type="button" class="green" id="gvClose" onclick="closePhoto()">Затвори</button>
 </div>
 </section>
 <section class="tab-page" id="tab-phones" data-tab="phones">
@@ -3163,13 +3175,14 @@ function openPhoto(id){
   const d=new Date(it.ts);
   const gvWho=galIsAdminOwner(it.owner)?"":'<b>'+escapeHTML(galName(it.owner))+'</b> · ';
   document.getElementById("gvMeta").innerHTML=gvWho+d.getDate()+"."+(d.getMonth()+1)+"."+d.getFullYear()+(it.cap?'<br>'+escapeHTML(it.cap):'');
-  document.getElementById("gvDel").style.display=galCanDelete(it)?"inline-block":"none";
+  document.getElementById("gvDel").style.display=galCanDelete(it)?"flex":"none";
+  gvReset();galStarUI();
   v.classList.add("show");
   db.collection("stationPhotos").doc(id).get().then(s=>{if(galCur&&galCur.id===id&&s.exists&&GAL_OK.test(String(s.data().img))){img.src=s.data().img;}img.classList.remove("loading");}).catch(()=>img.classList.remove("loading"));
 }
-function closePhoto(){const v=document.getElementById("galView");if(v)v.classList.remove("show");galCur=null;}
+function closePhoto(){gvReset();const v=document.getElementById("galView");if(v)v.classList.remove("show");galCur=null;}
 async function galDelete(){
-  const it=galCur;if(!it||!galCanDelete(it))return;
+  const it=galCur;if(!it||!galCanDelete(it))return;if(!confirm("Избриши ја сликата?"))return;
   if(!confirm("Избриши ја сликата?"))return;
   try{
     const b=db.batch();
@@ -3178,6 +3191,46 @@ async function galDelete(){
     await b.commit();
     closePhoto();balToast("✓ Избришано");galLoad(true);
   }catch(e){balToast("Не се избриша: "+(e.message||"грешка"),true);}
+}
+
+/* зум (штипкање, двоен клик, тркалце), влечење и ѕвезда */
+let gvZ={s:1,x:0,y:0},gvPts=new Map(),gvPinch0=0,gvS0=1,gvLast=0,gvMoved=false;
+function gvApply(){const i=document.getElementById("gvImg"),st=document.getElementById("gvStage");if(!i)return;
+  if(gvZ.s<=1){gvZ={s:1,x:0,y:0};}
+  else{const r=st.getBoundingClientRect(),w=i.offsetWidth*gvZ.s,h=i.offsetHeight*gvZ.s;
+    const mx=Math.max(0,(w-r.width)/2+40),my=Math.max(0,(h-r.height)/2+40);
+    gvZ.x=Math.min(mx,Math.max(-mx,gvZ.x));gvZ.y=Math.min(my,Math.max(-my,gvZ.y));}
+  i.style.transform="translate("+gvZ.x+"px,"+gvZ.y+"px) scale("+gvZ.s+")";
+  i.style.transformOrigin="center center";st.classList.toggle("zoomed",gvZ.s>1);}
+function gvReset(){gvZ={s:1,x:0,y:0};gvPts.clear();gvApply();}
+(function(){
+  const st=document.getElementById("gvStage");if(!st)return;
+  st.addEventListener("pointerdown",e=>{st.setPointerCapture(e.pointerId);gvPts.set(e.pointerId,{x:e.clientX,y:e.clientY});gvMoved=false;
+    if(gvPts.size===2){const p=[...gvPts.values()];gvPinch0=Math.hypot(p[0].x-p[1].x,p[0].y-p[1].y);gvS0=gvZ.s;}});
+  st.addEventListener("pointermove",e=>{if(!gvPts.has(e.pointerId))return;const o=gvPts.get(e.pointerId);
+    if(gvPts.size===2){gvPts.set(e.pointerId,{x:e.clientX,y:e.clientY});const p=[...gvPts.values()];
+      gvZ.s=Math.min(5,Math.max(1,gvS0*Math.hypot(p[0].x-p[1].x,p[0].y-p[1].y)/(gvPinch0||1)));gvMoved=true;gvApply();}
+    else if(gvZ.s>1){gvZ.x+=e.clientX-o.x;gvZ.y+=e.clientY-o.y;gvPts.set(e.pointerId,{x:e.clientX,y:e.clientY});gvMoved=true;gvApply();}
+    else gvPts.set(e.pointerId,{x:e.clientX,y:e.clientY});});
+  const up=e=>{const was=gvPts.size;gvPts.delete(e.pointerId);
+    if(was===1&&!gvMoved){const t=Date.now();if(t-gvLast<300){gvZ.s=gvZ.s>1?1:2.5;gvZ.x=gvZ.y=0;gvApply();gvLast=0;}else gvLast=t;}};
+  st.addEventListener("pointerup",up);st.addEventListener("pointercancel",up);
+  st.addEventListener("wheel",e=>{e.preventDefault();gvZ.s=Math.min(5,Math.max(1,gvZ.s*(e.deltaY<0?1.15:0.87)));gvApply();},{passive:false});
+})();
+function galLikeKey(){return "galLikes_"+galOwner();}
+function galLikedLocal(id){try{return (JSON.parse(localStorage.getItem(galLikeKey())||"[]")).indexOf(id)>=0;}catch(e){return false;}}
+function galIsLiked(it){return !!it&&(galLikedLocal(it.id)||(Array.isArray(it.likes)&&it.likes.indexOf(galOwner())>=0));}
+function galStarUI(){const it=galCur,b=document.getElementById("gvStar");if(!b||!it)return;const on=galIsLiked(it);
+  const n=Array.isArray(it.likes)?it.likes.length:0;
+  b.classList.toggle("on",on);b.innerHTML=(on?"★":"☆")+(n?" <small>"+n+"</small>":"");}
+async function galLike(){
+  const it=galCur;if(!it)return;const me=galOwner();if(!me)return;
+  const on=!galIsLiked(it);
+  let a=[];try{a=JSON.parse(localStorage.getItem(galLikeKey())||"[]");}catch(e){}
+  a=a.filter(x=>x!==it.id);if(on)a.push(it.id);try{localStorage.setItem(galLikeKey(),JSON.stringify(a));}catch(e){}
+  const set=new Set(Array.isArray(it.likes)?it.likes:[]);if(on)set.add(me);else set.delete(me);it.likes=[...set];
+  galStarUI();
+  try{const FV=firebase.firestore.FieldValue;await db.collection("stationThumbs").doc(it.id).update({likes:on?FV.arrayUnion(me):FV.arrayRemove(me)});}catch(e){console.warn("Like:",e);}
 }
 document.addEventListener("keydown",e=>{if(e.key==="Escape")closePhoto();});
 /* ===== Табови, мени и страничен панел ===== */
