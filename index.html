@@ -3072,6 +3072,7 @@ let galItems=[],galLast=null,galFile=null,galLoadedAt=0,galBusy=false,galCur=nul
 function galOwner(){const u=auth.currentUser;const e=String((u&&u.email)||"").toLowerCase();return e.split("@")[0]||"";}
 const GAL_OK=/^data:image\/jpeg;base64,[A-Za-z0-9+\/=]+$/;
 function galName(o){return o?o.charAt(0).toUpperCase()+o.slice(1):"";}
+function galIsAdminOwner(o){return !!o&&ADMIN_EMAILS.some(e=>String(e).toLowerCase().split("@")[0]===String(o).toLowerCase());}
 function galCanDelete(it){return !!it&&(!!window.IS_ADMIN||it.owner===galOwner());}
 function galEnter(){if(Date.now()-galLoadedAt>60000)galLoad(true);}
 async function galLoad(reset){
@@ -3160,7 +3161,8 @@ function openPhoto(id){
   const v=document.getElementById("galView"),img=document.getElementById("gvImg");
   img.src=GAL_OK.test(String(it.t))?it.t:"";img.classList.add("loading");
   const d=new Date(it.ts);
-  document.getElementById("gvMeta").innerHTML='<b>'+escapeHTML(galName(it.owner))+'</b> · '+d.getDate()+"."+(d.getMonth()+1)+"."+d.getFullYear()+(it.cap?'<br>'+escapeHTML(it.cap):'');
+  const gvWho=galIsAdminOwner(it.owner)?"":'<b>'+escapeHTML(galName(it.owner))+'</b> · ';
+  document.getElementById("gvMeta").innerHTML=gvWho+d.getDate()+"."+(d.getMonth()+1)+"."+d.getFullYear()+(it.cap?'<br>'+escapeHTML(it.cap):'');
   document.getElementById("gvDel").style.display=galCanDelete(it)?"inline-block":"none";
   v.classList.add("show");
   db.collection("stationPhotos").doc(id).get().then(s=>{if(galCur&&galCur.id===id&&s.exists&&GAL_OK.test(String(s.data().img))){img.src=s.data().img;}img.classList.remove("loading");}).catch(()=>img.classList.remove("loading"));
