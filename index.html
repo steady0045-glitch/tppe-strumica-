@@ -3688,5 +3688,40 @@ function fallbackCopyReport(text){
 }
 document.addEventListener("DOMContentLoaded",initDailyReportEntries);
 </script>
+<script>
+/* Сезонски режим: снегулки од 1 декември до 20 јануари (секоја година), автоматски исклучено надвор од периодот.
+   Боја: следи ја темата на апликацијата (дневна смена = златно жолти, ноќна = бели). */
+(function(){
+  function active(d){const m=d.getMonth(),day=d.getDate();return m===11||(m===0&&day<=20);}
+  if(!active(new Date()))return;
+  if(window.matchMedia&&matchMedia("(prefers-reduced-motion: reduce)").matches)return;
+  const c=document.createElement("canvas");c.id="snowCv";c.setAttribute("aria-hidden","true");
+  c.style.cssText="position:fixed;inset:0;width:100%;height:100%;pointer-events:none;z-index:8000";
+  document.body.appendChild(c);
+  const x=c.getContext("2d");let W=0,H=0,fl=[],run=true,last=0,midnightCheck=0;
+  const dpr=Math.min(window.devicePixelRatio||1,2);
+  function size(){W=innerWidth;H=innerHeight;c.width=W*dpr;c.height=H*dpr;x.setTransform(dpr,0,0,dpr,0,0);
+    const n=Math.round(Math.min(70,Math.max(28,W*H/16000)));
+    while(fl.length<n)fl.push(mk(true));fl.length=n;}
+  function mk(init){const r=1.2+Math.random()*2.6;
+    return{x:Math.random()*W,y:init?Math.random()*H:-8,r:r,v:12+r*9+Math.random()*10,ph:Math.random()*6.28,sw:6+Math.random()*14,o:.35+Math.random()*.45};}
+  function frame(t){
+    if(!run)return;requestAnimationFrame(frame);
+    const dt=Math.min(.05,(t-last)/1000||0);last=t;
+    const day=document.body.classList.contains("shift-day");
+    x.clearRect(0,0,W,H);
+    for(const f of fl){
+      f.y+=f.v*dt;f.ph+=dt*.9;const px=f.x+Math.sin(f.ph)*f.sw;
+      if(f.y>H+8){Object.assign(f,mk(false));}
+      x.beginPath();x.arc(px,f.y,f.r,0,6.283);
+      x.fillStyle=day?"rgba(234,170,20,"+f.o+")":"rgba(255,255,255,"+f.o+")";
+      x.shadowColor=day?"rgba(255,200,60,.55)":"rgba(255,255,255,.6)";x.shadowBlur=day?3:4;x.fill();
+    }
+    if(t-midnightCheck>60000){midnightCheck=t;if(!active(new Date())){run=false;c.remove();}}
+  }
+  document.addEventListener("visibilitychange",()=>{if(document.hidden)run=false;else if(!run&&c.isConnected){run=true;last=performance.now();requestAnimationFrame(frame);}});
+  addEventListener("resize",size);size();requestAnimationFrame(frame);
+})();
+</script>
 </body>
 </html>
