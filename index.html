@@ -3723,5 +3723,84 @@ document.addEventListener("DOMContentLoaded",initDailyReportEntries);
   addEventListener("resize",size);size();requestAnimationFrame(frame);
 })();
 </script>
+<style id="santa-ui">
+#santaStage{position:absolute;inset:0;overflow:hidden;pointer-events:none;border-radius:14px;z-index:3}
+#santa{position:absolute;left:0;bottom:1%;display:none;will-change:transform;filter:drop-shadow(0 2px 2px rgba(0,0,0,.35))}
+#santa svg{width:100%;height:100%;overflow:visible;display:block}
+body.shift-night #santa{filter:drop-shadow(0 0 3px rgba(255,255,255,.6))}
+#santa .sa-armS{display:none}
+#santa.look .sa-armS{display:inline}
+#santa.look .sa-armW{display:none}
+#santa .sa-lean{transition:transform .35s ease;transform-origin:30px 54px}
+#santa.look .sa-lean{transform:rotate(-4deg)}
+#santa.walk .sa-bob{animation:saBob .5s ease-in-out infinite}
+#santa.walk .sa-legA{animation:saLeg .5s ease-in-out infinite alternate}
+#santa.walk .sa-legB{animation:saLeg .5s ease-in-out infinite alternate-reverse}
+#santa.walk .sa-armW{animation:saArm .5s ease-in-out infinite alternate-reverse}
+#santa .sa-legA{transform-origin:24px 54px}
+#santa .sa-legB{transform-origin:36px 54px}
+#santa .sa-armW{transform-origin:23px 33px}
+@keyframes saLeg{from{transform:rotate(-26deg)}to{transform:rotate(26deg)}}
+@keyframes saArm{from{transform:rotate(-24deg)}to{transform:rotate(24deg)}}
+@keyframes saBob{0%,100%{transform:translateY(0)}50%{transform:translateY(-1.6px)}}
+</style>
+<script>
+/* Дедо Мраз во насловната (сезонски, 1 декември – 20 јануари): влегува од десно, застанува пред зградата,
+   гледа со дланка на чело и во тој момент зградата се претопува во реалната слика; потоа продолжува налево.
+   Посета на секои 2 минути (првата ~6 сек по отворање). Подесување: SANTA_STOP = каде застанува (0 лево … 1 десно). */
+(function(){
+  var SANTA_STOP=0.72, SANTA_EVERY=120000, SANTA_FIRST=6000;
+  function active(d){var m=d.getMonth(),day=d.getDate();return m===11||(m===0&&day<=20);}
+  if(!active(new Date()))return;
+  if(window.matchMedia&&matchMedia("(prefers-reduced-motion: reduce)").matches)return;
+  var wrap=document.getElementById("artWrap");if(!wrap)return;
+  var stage=document.createElement("div");stage.id="santaStage";stage.setAttribute("aria-hidden","true");
+  stage.innerHTML='<div id="santa"><svg viewBox="0 0 60 90"><g class="sa-bob"><g class="sa-lean">'
+   +'<ellipse cx="30" cy="88" rx="16" ry="2" fill="rgba(0,0,0,.18)"/>'
+   +'<path d="M42 30 q12 4 10 22 q-2 8 -10 6z" fill="#8b5a2b"/><path d="M44 32 q6 3 6 10" stroke="#6b4420" stroke-width="1.4" fill="none"/>'
+   +'<g class="sa-legB"><rect x="32" y="54" width="8" height="19" rx="3" fill="#b3202a"/><rect x="31" y="70" width="11" height="9" rx="3" fill="#1b1b1f"/></g>'
+   +'<g class="sa-legA"><rect x="20" y="54" width="8" height="19" rx="3" fill="#c62833"/><rect x="18" y="70" width="11" height="9" rx="3" fill="#232329"/></g>'
+   +'<rect x="17" y="27" width="26" height="29" rx="9" fill="#d32f3a"/><rect x="17" y="44" width="26" height="4" fill="#1b1b1f"/><rect x="27" y="43.3" width="6" height="5.4" rx="1" fill="#f2b705"/>'
+   +'<path d="M17 52 h26 v3 q-13 3 -26 0z" fill="#fff"/>'
+   +'<circle cx="28" cy="19" r="9" fill="#f2c9a5"/><circle cx="22.5" cy="19" r="1.4" fill="#222"/><circle cx="23" cy="23" r="1.6" fill="#e8a08c" opacity=".7"/>'
+   +'<path d="M19 21 q-2 14 11 14 q11 0 10 -12 q-6 6 -13 3 q-5 -2 -8 -5z" fill="#fff"/>'
+   +'<path d="M19 15 q0 -12 14 -12 q8 0 9 10 q-12 -4 -23 2z" fill="#d32f3a"/><path d="M18.5 14 q12 -6 24 -1 l-.5 4 q-12 -4 -23 1z" fill="#fff"/><circle cx="43" cy="5" r="3.2" fill="#fff"/>'
+   +'<g class="sa-armW"><path d="M23 33 L20 49" stroke="#d32f3a" stroke-width="6.5" stroke-linecap="round" fill="none"/><circle cx="20" cy="50" r="3.4" fill="#fff"/></g>'
+   +'<g class="sa-armS"><path d="M23 33 L11 27 L19 12" stroke="#d32f3a" stroke-width="6.5" stroke-linecap="round" stroke-linejoin="round" fill="none"/><circle cx="11.5" cy="27" r="3.3" fill="#fff"/><rect x="14.5" y="8.5" width="9" height="5" rx="2.5" fill="#f2c9a5" transform="rotate(-18 19 11)"/></g>'
+   +'</g></g></svg></div>';
+  wrap.appendChild(stage);
+  var el=stage.firstChild,busy=false,addedReal=false;
+  function wait(ms){return new Promise(function(r){setTimeout(r,ms)});}
+  function move(from,to,pxs){var dur=Math.max(2500,Math.abs(to-from)/pxs*1000);
+    var a=el.animate([{transform:"translateX("+from+"px)"},{transform:"translateX("+to+"px)"}],{duration:dur,easing:"linear",fill:"forwards"});
+    return a.finished.catch(function(){});}
+  async function visit(){
+    if(busy||document.hidden)return;
+    var W=stage.clientWidth,H=stage.clientHeight;if(W<120||H<50)return;
+    busy=true;
+    try{
+      var h=Math.max(46,Math.min(H*0.62,120)),w=h*60/90;
+      el.style.height=h+"px";el.style.width=w+"px";el.style.display="block";el.classList.remove("look");
+      var stopX=W*SANTA_STOP-w/2,pxs=Math.max(45,W/7);
+      el.classList.add("walk");await move(W+10,stopX,pxs);
+      el.classList.remove("walk");await wait(450);
+      el.classList.add("look");                       /* дланка на чело */
+      await wait(550);
+      if(!wrap.classList.contains("real")){wrap.classList.add("real");addedReal=true;}   /* зградата се менува */
+      await wait(3600);
+      if(addedReal){wrap.classList.remove("real");addedReal=false;}
+      await wait(900);
+      el.classList.remove("look");await wait(350);
+      el.classList.add("walk");await move(stopX,-w-10,pxs);
+    }finally{
+      if(addedReal){wrap.classList.remove("real");addedReal=false;}
+      el.classList.remove("walk","look");el.style.display="none";busy=false;
+    }
+  }
+  function tick(){ if(!active(new Date()))return; visit(); setTimeout(tick,SANTA_EVERY); }
+  setTimeout(tick,SANTA_FIRST);
+  window._santaVisit=visit;
+})();
+</script>
 </body>
 </html>
