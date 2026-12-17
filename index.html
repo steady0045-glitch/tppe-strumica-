@@ -3727,6 +3727,18 @@ document.addEventListener("DOMContentLoaded",initDailyReportEntries);
 #santaStage{position:absolute;inset:0;overflow:hidden;pointer-events:none;border-radius:14px;z-index:3}
 #santa{position:absolute;left:0;bottom:1%;display:none;will-change:transform;filter:drop-shadow(0 2px 2px rgba(0,0,0,.35))}
 #santa svg{width:100%;height:100%;overflow:visible;display:block}
+#santaTruck{position:absolute;left:0;bottom:2%;display:none;opacity:0;will-change:transform,opacity;filter:drop-shadow(0 2px 2px rgba(0,0,0,.4))}
+#santaTruck svg{width:100%;height:100%;overflow:visible;display:block}
+body.shift-night #santaTruck{filter:drop-shadow(0 0 3px rgba(255,255,255,.45))}
+#santaTruck .tk-wheel{transform-box:fill-box;transform-origin:center;animation:tkSpin .55s linear infinite}
+#santaTruck .tk-wave{transform-origin:47px 54px;animation:tkWave .6s ease-in-out infinite alternate}
+#santaTruck .tk-b1{animation:tkBlink .5s steps(1) infinite}
+#santaTruck .tk-b2{animation:tkBlink .5s steps(1) infinite reverse}
+#santaTruck .tk-bounce{animation:tkBounce .3s ease-in-out infinite alternate}
+@keyframes tkSpin{to{transform:rotate(-360deg)}}
+@keyframes tkWave{from{transform:rotate(-16deg)}to{transform:rotate(18deg)}}
+@keyframes tkBlink{0%{opacity:1}50%{opacity:.15}}
+@keyframes tkBounce{from{transform:translateY(0)}to{transform:translateY(-.8px)}}
 body.shift-night #santa{filter:drop-shadow(0 0 3px rgba(255,255,255,.6))}
 #santa .sa-armS{display:none}
 #santa.look .sa-armS{display:inline}
@@ -3749,7 +3761,7 @@ body.shift-night #santa{filter:drop-shadow(0 0 3px rgba(255,255,255,.6))}
    гледа со дланка на чело и во тој момент зградата се претопува во реалната слика; потоа продолжува налево.
    Посета на секои 2 минути (првата ~6 сек по отворање). Подесување: SANTA_STOP = каде застанува (0 лево … 1 десно). */
 (function(){
-  var SANTA_STOP=0.72, SANTA_EVERY=120000, SANTA_FIRST=6000;
+  var SANTA_STOP=0.72, GARAGE_X=0.50, SANTA_EVERY=120000, SANTA_FIRST=6000;
   function active(d){var m=d.getMonth(),day=d.getDate();return m===11||(m===0&&day<=20);}
   if(!active(new Date()))return;
   if(window.matchMedia&&matchMedia("(prefers-reduced-motion: reduce)").matches)return;
@@ -3769,6 +3781,24 @@ body.shift-night #santa{filter:drop-shadow(0 0 3px rgba(255,255,255,.6))}
    +'<g class="sa-armS"><path d="M23 33 L11 27 L19 12" stroke="#d32f3a" stroke-width="6.5" stroke-linecap="round" stroke-linejoin="round" fill="none"/><circle cx="11.5" cy="27" r="3.3" fill="#fff"/><rect x="14.5" y="8.5" width="9" height="5" rx="2.5" fill="#f2c9a5" transform="rotate(-18 19 11)"/></g>'
    +'</g></g></svg></div>';
   wrap.appendChild(stage);
+  var truck=document.createElement("div");truck.id="santaTruck";
+  truck.innerHTML='<svg viewBox="0 0 200 92" aria-hidden="true"><ellipse cx="102" cy="88" rx="92" ry="2.6" fill="rgba(0,0,0,.2)"/><g class="tk-bounce">'
+   +'<rect x="68" y="22" width="126" height="44" rx="4" fill="#d32f3a"/><rect x="68" y="22" width="126" height="5" rx="2" fill="#b3202a"/>'
+   +'<path d="M12 66V42Q12 31 21 29L44 23H70V66Z" fill="#d32f3a"/>'
+   +'<path d="M22 32L44 27H62V48H21Z" fill="#9fd8f5" stroke="#7a1218" stroke-width="1.6" stroke-linejoin="round"/>'
+   +'<g><circle cx="48" cy="40" r="6.2" fill="#f2c9a5"/><path d="M42.5 42Q43 53 49 53Q55 52 54 41Q51 45 48 44Q45 45 42.5 42z" fill="#fff"/><path d="M42 38Q42 29 50 29Q55 30 55 36Q48 34 42 38z" fill="#d32f3a"/><rect x="41" y="35.6" width="15" height="3" rx="1.5" fill="#fff"/><circle cx="56" cy="31" r="2.2" fill="#fff"/><circle cx="45.6" cy="40" r=".9" fill="#222"/></g>'
+   +'<g class="tk-wave"><path d="M47 54L33 44L29 34" stroke="#d32f3a" stroke-width="5" stroke-linecap="round" stroke-linejoin="round" fill="none"/><circle cx="28" cy="31.5" r="3.3" fill="#fff"/></g>'
+   +'<rect x="21" y="46" width="42" height="3" fill="#7a1218"/>'
+   +'<rect x="12" y="52" width="182" height="4.5" fill="#fbbf24"/>'
+   +'<text x="131" y="45" text-anchor="middle" fill="#fff" font-family="system-ui,-apple-system,sans-serif" font-weight="800" font-size="11.5" textLength="108" lengthAdjust="spacingAndGlyphs">СРЕЌНИ ПРАЗНИЦИ</text>'
+   +'<path d="M72 60h120" stroke="#b3202a" stroke-width="1.2"/>'
+   +'<rect x="80" y="12" width="104" height="4" rx="1.5" fill="#cbd5e1"/><rect x="80" y="17" width="104" height="3" rx="1.2" fill="#94a3b8"/><path d="M90 16v-5M104 16v-5M118 16v-5M132 16v-5M146 16v-5M160 16v-5M174 16v-5" stroke="#cbd5e1" stroke-width="1.4"/>'
+   +'<rect x="30" y="17" width="10" height="5" rx="1.5" fill="#3b82f6" class="tk-b1"/><rect x="42" y="17" width="10" height="5" rx="1.5" fill="#ef4444" class="tk-b2"/>'
+   +'<rect x="8" y="58" width="8" height="6" rx="2" fill="#9ca3af"/><rect x="11" y="49" width="5" height="6" rx="1.5" fill="#fde68a"/>'
+   +'</g><g class="tk-wheel"><circle cx="40" cy="68" r="12" fill="#1f2937"/><circle cx="40" cy="68" r="5.2" fill="#cbd5e1"/><path d="M40 61v14M33 68h14" stroke="#64748b" stroke-width="1.6"/></g>'
+   +'<g class="tk-wheel"><circle cx="150" cy="68" r="12" fill="#1f2937"/><circle cx="150" cy="68" r="5.2" fill="#cbd5e1"/><path d="M150 61v14M143 68h14" stroke="#64748b" stroke-width="1.6"/></g>'
+   +'<g class="tk-wheel"><circle cx="174" cy="68" r="12" fill="#1f2937"/><circle cx="174" cy="68" r="5.2" fill="#cbd5e1"/><path d="M174 61v14M167 68h14" stroke="#64748b" stroke-width="1.6"/></g></svg>';
+  stage.appendChild(truck);
   var el=stage.firstChild,busy=false,addedReal=false;
   function wait(ms){return new Promise(function(r){setTimeout(r,ms)});}
   function move(from,to,pxs){var dur=Math.max(2500,Math.abs(to-from)/pxs*1000);
@@ -3791,8 +3821,20 @@ body.shift-night #santa{filter:drop-shadow(0 0 3px rgba(255,255,255,.6))}
       if(addedReal){wrap.classList.remove("real");addedReal=false;}
       await wait(900);
       el.classList.remove("look");await wait(350);
-      el.classList.add("walk");await move(stopX,-w-10,pxs);
+      /* Дедо Мраз „влегува“ во зградата */
+      var fa=el.animate([{opacity:1},{opacity:0}],{duration:650,easing:"ease-in",fill:"forwards"});
+      await fa.finished.catch(function(){});
+      el.style.display="none";fa.cancel();
+      await wait(1100);
+      /* камион излегува од средната гаража и тргнува налево */
+      var th=Math.max(52,Math.min(H*0.7,120)),tw=th*200/92;
+      truck.style.height=th+"px";truck.style.width=tw+"px";truck.style.display="block";
+      var gx=W*GARAGE_X-tw/2,vx=Math.max(50,W/5.5),tdur=Math.max(4000,(gx+tw+10)/vx*1000);
+      truck.style.opacity="1";
+      var ta=truck.animate([{transform:"translateX("+gx+"px)",opacity:0,offset:0},{transform:"translateX("+(gx-tw*0.08)+"px)",opacity:1,offset:.09},{transform:"translateX("+(-tw-10)+"px)",opacity:1,offset:1}],{duration:tdur,easing:"cubic-bezier(.35,0,.7,.9)",fill:"forwards"});
+      await ta.finished.catch(function(){});
     }finally{
+      truck.style.display="none";truck.style.opacity="0";
       if(addedReal){wrap.classList.remove("real");addedReal=false;}
       el.classList.remove("walk","look");el.style.display="none";busy=false;
     }
