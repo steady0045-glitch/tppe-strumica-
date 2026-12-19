@@ -25,14 +25,30 @@ messaging.onBackgroundMessage((payload) => {
   const title = notification.title || data.title || "ТППЕ Струмица";
   const body = notification.body || data.body || "Имате ново известување.";
 
-  return self.registration.showNotification(title, {
+  const kindRaw = String(data.type || data.kind || data.tag || "");
+  const kind = /interven|alarm/i.test(kindRaw) ? "alarm" : "notice";
+
+  // Ако апликацијата е отворена (во позадина), пушти сирена преку страницата.
+  // Системскиот звук на известувањето го одредува Android/iOS; веб-апликација не може да постави свој.
+  const soundOpenWindows = clients.matchAll({ type: "window", includeUncontrolled: true })
+    .then(list => list.forEach(c => c.postMessage({ type: "tppe-sound", kind })))
+    .catch(() => {});
+
+  const shown = self.registration.showNotification(title, {
     body,
     icon: APP_URL + "icons/icon-192.png",
     badge: APP_URL + "icons/badge-96.png",
     data: { url: APP_URL },
     tag: data.tag || "tppe-notification",
-    renotify: true
+    renotify: true,
+    silent: false,
+    requireInteraction: kind === "alarm",
+    // Вибрација во ритам на сирена
+    vibrate: kind === "alarm"
+      ? [600, 200, 600, 200, 600, 200, 900]
+      : [400, 150, 400, 150, 600]
   });
+  return Promise.all([shown, soundOpenWindows]);
 });
 
 self.addEventListener("notificationclick", (event) => {
@@ -58,7 +74,7 @@ self.addEventListener("notificationclick", (event) => {
   })());
 });
 
-const CACHE_NAME = "tppe-strumica-v98";
+const CACHE_NAME = "tppe-strumica-v99";
 const ASSETS = [
   APP_URL,
   APP_URL + "index.html",
