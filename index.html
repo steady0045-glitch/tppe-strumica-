@@ -1851,21 +1851,28 @@ function tppePlayPendingSounds(){
 }
 window.addEventListener("pointerdown",tppePlayPendingSounds,{once:true});
 window.addEventListener("keydown",tppePlayPendingSounds,{once:true});
+let tppeAlertsBaseline=false;
 function checkIncomingAlerts(data){
   if(!data)return;
   const newest=(data.notices||[]).slice().sort((a,b)=>(b.ts||0)-(a.ts||0))[0];
-  if(newest){
-    const key="tppeNoticeSounded_"+String(newest.id||newest.ts||"notice");
-    if(!sessionStorage.getItem(key)){
-      sessionStorage.setItem(key,"1");
-      tppeTone("notice");
-    }
+  const nKey=newest?"tppeNoticeSounded_"+String(newest.id||newest.ts||"notice"):null;
+  const alarmOn=!!(data.alarm&&data.alarm.active);
+  // Првото вчитување (отворање на апликацијата) е тивко: само се запомнува тековната состојба.
+  if(!tppeAlertsBaseline){
+    tppeAlertsBaseline=true;
+    if(nKey)sessionStorage.setItem(nKey,"1");
+    if(alarmOn)sessionStorage.setItem("tppeAlarmSounded","1");else sessionStorage.removeItem("tppeAlarmSounded");
+    return;
   }
-  if(data.alarm && data.alarm.active && !sessionStorage.getItem("tppeAlarmSounded")){
+  if(nKey&&!sessionStorage.getItem(nKey)){
+    sessionStorage.setItem(nKey,"1");
+    tppeTone("notice");
+  }
+  if(alarmOn&&!sessionStorage.getItem("tppeAlarmSounded")){
     sessionStorage.setItem("tppeAlarmSounded","1");
     tppeTone("alarm");
   }
-  if(!data.alarm || !data.alarm.active)sessionStorage.removeItem("tppeAlarmSounded");
+  if(!alarmOn)sessionStorage.removeItem("tppeAlarmSounded");
 }
 
 
