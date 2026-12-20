@@ -1420,6 +1420,29 @@ body.shift-night .panel{
 .absent-mode-btn svg{display:block;margin:auto}
 .absent-mode-btn{border:0 !important;border-radius:6px !important;background:transparent !important;box-shadow:none !important;opacity:.8}
 .absent-mode-btn.on{background:transparent !important;opacity:1;box-shadow:0 3px 0 var(--amber,#ffb800) !important}
+
+/* v101: кој е најавен */
+#presLetter{display:inline-block;padding:.2em .22em;margin:-.2em -.22em;cursor:inherit;-webkit-tap-highlight-color:transparent;border-radius:8px}
+body.is-admin #presLetter{cursor:pointer}
+#presenceSheet{position:fixed;inset:0;z-index:100000;background:rgba(5,7,11,.72);display:none;align-items:flex-end;justify-content:center;padding:12px}
+#presenceSheet.show{display:flex}
+@media(min-width:700px){#presenceSheet{align-items:center}}
+.pres-card{width:100%;max-width:440px;max-height:82vh;overflow:auto;background:var(--surface,#15181d);color:var(--text,#eef0f3);border:1px solid var(--line,#2a2f37);border-radius:16px;padding:16px;display:grid;gap:10px;box-shadow:0 18px 50px rgba(0,0,0,.5)}
+.pres-head{display:flex;align-items:center;justify-content:space-between;gap:10px}
+.pres-x{width:36px;height:36px;border-radius:10px;border:1px solid var(--line,#2a2f37);background:transparent;color:inherit;margin:0}
+.pres-count{display:flex;align-items:baseline;gap:10px;font-size:2.1rem;font-weight:800;line-height:1}
+.pres-count small{font-size:.95rem;font-weight:600;color:var(--muted,#9aa3ae)}
+.pres-body{display:grid;gap:6px}
+.pres-sec{margin:8px 0 2px;font-size:.78rem;letter-spacing:.08em;text-transform:uppercase;color:var(--muted,#9aa3ae);font-weight:700}
+.pres-row{display:flex;align-items:center;gap:10px;padding:10px 12px;border-radius:12px;border:1px solid var(--line,#2a2f37);background:rgba(255,255,255,.03)}
+.pres-dot{width:10px;height:10px;border-radius:50%;background:#64748b;flex:none}
+.pres-row.on .pres-dot{background:#22c55e;box-shadow:0 0 0 4px rgba(34,197,94,.18);animation:presPulse 2s ease-in-out infinite}
+@keyframes presPulse{50%{box-shadow:0 0 0 7px rgba(34,197,94,.04)}}
+.pres-name{font-weight:700;flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.pres-tag{font-size:.7rem;font-weight:700;padding:2px 7px;border-radius:999px;border:1px solid var(--line,#2a2f37);color:var(--muted,#9aa3ae)}
+.pres-time{font-size:.82rem;color:var(--muted,#9aa3ae);white-space:nowrap}
+.pres-note{margin:4px 0 0;font-size:.74rem;color:var(--muted,#9aa3ae)}
+.pres-err{padding:12px;border-radius:12px;border:1px solid #7f1d1d;background:rgba(239,68,68,.1);color:#fca5a5;font-size:.88rem;line-height:1.45}
 </style>
 </head>
 <body>
@@ -1450,6 +1473,14 @@ body.shift-night .panel{
     <button type="button" class="secondary full" onclick="closeShareSheet()">Затвори</button>
   </div>
 </div>
+<div id="presenceSheet" role="dialog" aria-modal="true" aria-label="Најавени корисници" onclick="if(event.target===this)closePresence()">
+  <div class="pres-card">
+    <div class="pres-head"><div class="share-title">Најавени корисници</div><button type="button" class="pres-x" onclick="closePresence()" aria-label="Затвори">✕</button></div>
+    <div class="pres-count" id="presCount">…</div>
+    <div id="presBody" class="pres-body"></div>
+    <p class="pres-note">Се прикажуваат корисници со отворена апликација (се освежува на секои 60 сек).</p>
+  </div>
+</div>
 <div id="toast"></div>
 <div id="offlineBanner">📡 Нема интернет — се прикажуваат последните зачувани податоци.</div>
 <header id="mainHeader"><button type="button" id="menuBtn" class="menu-btn" onclick="openMenu()" aria-label="Мени" title="Мени"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 6.5h16M4 12h16M4 17.5h16"/></svg></button>
@@ -1462,7 +1493,7 @@ body.shift-night .panel{
       
   </div>
   </div>
-  <h1>ТППЕ СТРУМИЦА</h1>
+  <h1>ТППЕ СТРУМИЦ<span id="presLetter" role="button" tabindex="0" aria-label="Кој е најавен" onclick="openPresence()" onkeydown="if(event.key==='Enter'||event.key===' '){event.preventDefault();openPresence();}">А</span></h1>
   <div class="welcome" aria-label="Еден тим - Една мисија"><span class="w1">Еден тим</span><span class="w2">Една мисија</span></div>
   <div class="art-wrap" id="artWrap" role="button" tabindex="0" aria-label="Допри за реална слика на станицата" onclick="toggleRealArt()" onkeydown="if(event.key==='Enter'||event.key===' '){event.preventDefault();toggleRealArt();}"><img class="header-art" src="splash/splash-art.png" alt="" aria-hidden="true" draggable="false"><img class="art-real" src="splash/building-real.webp" alt="Станицата ноќе" draggable="false"></div>
 </header>
@@ -1761,7 +1792,10 @@ async function tppeSyncPush(user){
     try{await tppeRegisterToken(user);}catch(e){console.error("TPPE push sync:",e);}
     tppePushSyncing=false;
   }else if(Notification.permission==="default"){
-    tppeShowEnableButton();
+    // Се нуди само еднаш по секоја нова најава; додека си најавен не се повторува.
+    let asked=false;try{asked=!!localStorage.getItem("tppePushAsked");}catch(e){}
+    if(!asked){try{localStorage.setItem("tppePushAsked","1");}catch(e){}tppeShowEnableButton();}
+    else if(btn){btn.remove();}
   }else if(btn){btn.remove();}
 }
 function tppeShowEnableButton(){
@@ -1770,6 +1804,9 @@ function tppeShowEnableButton(){
   button.id="tppePushEnableButton";button.type="button";button.textContent="🔔 Активирај известувања";
   button.style.cssText="position:fixed;right:12px;bottom:82px;z-index:9998;background:#b45309;color:#fff;border:1px solid #fbbf24;border-radius:12px;padding:11px 13px;font-size:13px;font-weight:700;box-shadow:0 4px 14px #0008;";
   button.addEventListener("click",enableTPPENotifications);
+  const x=document.createElement("span");x.textContent=" ✕";x.setAttribute("aria-label","Затвори");x.style.cssText="margin-left:6px;opacity:.8;padding:4px";
+  x.addEventListener("click",e=>{e.stopPropagation();button.remove();});
+  button.appendChild(x);
   document.body.appendChild(button);
 }
 async function enableTPPENotifications(){
@@ -3590,15 +3627,67 @@ function doLogin(e){
   const pw=document.getElementById("loginPass").value||"";
   const err=document.getElementById("loginError"),btn=document.getElementById("loginBtn");
   err.textContent="";btn.disabled=true;btn.textContent="Се најавува...";
+  try{localStorage.removeItem("tppePushAsked");}catch(e){}
   auth.signInWithEmailAndPassword(em,pw).catch(x=>{err.textContent=loginMessage(x);})
     .then(()=>{btn.disabled=false;btn.textContent="Најави се";document.getElementById("loginPass").value="";});
   return false;
 }
-function doLogout(){closeMenu();auth.signOut().then(()=>{try{location.reload();}catch(e){}});}
+
+/* ===== Присутност: кој е најавен ===== */
+const PRES_COL="presence",PRES_ONLINE_MS=3*60*1000,PRES_RECENT_MS=24*3600*1000;
+let presTimer=null,presUnsub=null,presRender=null,presDocs=[],presError=null;
+function presName(u){return String((u&&u.email)||"").split("@")[0];}
+function presBeat(){
+  const u=auth.currentUser;if(!u||document.hidden)return;
+  db.collection(PRES_COL).doc(u.uid).set({uid:u.uid,name:presName(u),admin:!!unlocked,lastSeen:firebase.firestore.FieldValue.serverTimestamp()},{merge:true})
+    .then(()=>{presError=null;}).catch(e=>{presError=e;console.warn("Presence:",e&&e.code||e);});
+}
+function presStart(){
+  if(presTimer)return;
+  presBeat();presTimer=setInterval(presBeat,60000);
+  document.addEventListener("visibilitychange",()=>{if(!document.hidden)presBeat();});
+}
+function presLeave(){
+  const u=auth.currentUser;if(presTimer){clearInterval(presTimer);presTimer=null;}
+  if(!u)return Promise.resolve();
+  return db.collection(PRES_COL).doc(u.uid).delete().catch(()=>{});
+}
+function presAgo(ms){const m=Math.floor(ms/60000);if(m<1)return "сега";if(m<60)return "пред "+m+" мин";const h=Math.floor(m/60);return "пред "+h+" ч";}
+function presPaint(){
+  const cnt=document.getElementById("presCount"),body=document.getElementById("presBody");if(!cnt||!body)return;
+  if(presError){
+    const denied=/permission|denied/i.test(String(presError.code||presError.message||""));
+    cnt.innerHTML="—";
+    body.innerHTML='<div class="pres-err">'+(denied?"Нема дозвола за читање на присутноста. Администраторот треба да ги додаде Firestore правилата за збирката „presence“ (види PROCHITAJ.txt).":"Не може да се вчитаат податоците. Провери интернет врска.")+"</div>";
+    return;
+  }
+  const now=Date.now(),me=auth.currentUser&&auth.currentUser.uid;
+  const rows=presDocs.map(d=>{const ls=d.lastSeen&&d.lastSeen.toMillis?d.lastSeen.toMillis():now;return {uid:d.uid,name:d.name||"?",admin:!!d.admin,age:Math.max(0,now-ls)};}).sort((a,b)=>a.age-b.age);
+  const on=rows.filter(r=>r.age<=PRES_ONLINE_MS),recent=rows.filter(r=>r.age>PRES_ONLINE_MS&&r.age<=PRES_RECENT_MS);
+  const nm=r=>escapeHTML(r.name.charAt(0).toUpperCase()+r.name.slice(1))+(r.uid===me?' <span class="pres-tag">ти</span>':"")+(r.admin?' <span class="pres-tag">админ</span>':"");
+  cnt.innerHTML=on.length+" <small>"+(on.length===1?"онлајн сега":"онлајн сега")+"</small>";
+  let h="";
+  h+=on.length?on.map(r=>'<div class="pres-row on"><span class="pres-dot"></span><span class="pres-name">'+nm(r)+'</span><span class="pres-time">'+presAgo(r.age)+"</span></div>").join(""):'<div class="pres-row"><span class="pres-dot"></span><span class="pres-name" style="font-weight:500;color:var(--muted,#9aa3ae)">Никој не е онлајн</span></div>';
+  if(recent.length)h+='<div class="pres-sec">Неодамна активни (24 ч)</div>'+recent.map(r=>'<div class="pres-row"><span class="pres-dot"></span><span class="pres-name">'+nm(r)+'</span><span class="pres-time">'+presAgo(r.age)+"</span></div>").join("");
+  body.innerHTML=h;
+}
+function openPresence(){
+  const sh=document.getElementById("presenceSheet");if(!sh)return;
+  if(!auth.currentUser||!unlocked)return; // само администратори
+  sh.classList.add("show");presBeat();presPaint();
+  if(presUnsub)presUnsub();
+  presUnsub=db.collection(PRES_COL).onSnapshot(snap=>{presError=null;presDocs=snap.docs.map(x=>x.data());presPaint();},err=>{presError=err;presPaint();});
+  presRender=setInterval(presPaint,20000);
+}
+function closePresence(){
+  const sh=document.getElementById("presenceSheet");if(sh)sh.classList.remove("show");
+  if(presUnsub){presUnsub();presUnsub=null;}if(presRender){clearInterval(presRender);presRender=null;}
+}
+function doLogout(){closeMenu();try{localStorage.removeItem("tppePushAsked");}catch(e){}Promise.race([presLeave(),new Promise(r=>setTimeout(r,1500))]).then(()=>auth.signOut()).then(()=>{try{location.reload();}catch(e){}});}
 auth.onAuthStateChanged(user=>{
   const gate=document.getElementById("loginGate");
   if(user){
-    tppeSyncPush(user);
+    tppeSyncPush(user);presStart();
     unlocked=ADMIN_EMAILS.map(x=>x.toLowerCase()).indexOf(String(user.email||"").toLowerCase())>=0;
     document.body.classList.toggle("is-admin",unlocked);
     document.body.classList.add("logged-in");
@@ -3913,10 +4002,10 @@ function fallbackCopyReport(text){
 document.addEventListener("DOMContentLoaded",initDailyReportEntries);
 </script>
 <script>
-/* Сезонски режим: снегулки од 1 декември до 20 јануари (секоја година), автоматски исклучено надвор од периодот.
+/* Сезонски режим: снегулки од 1 декември до 15 јануари (секоја година), автоматски исклучено надвор од периодот.
    Боја: следи ја темата на апликацијата (дневна смена = златно жолти, ноќна = бели). */
 (function(){
-  function active(d){const m=d.getMonth(),day=d.getDate();return m===11||(m===0&&day<=20);}
+  function active(d){const m=d.getMonth(),day=d.getDate();return m===11||(m===0&&day<=15);}
   if(!active(new Date()))return;
   if(window.matchMedia&&matchMedia("(prefers-reduced-motion: reduce)").matches)return;
   const c=document.createElement("canvas");c.id="snowCv";c.setAttribute("aria-hidden","true");
@@ -3947,39 +4036,7 @@ document.addEventListener("DOMContentLoaded",initDailyReportEntries);
   addEventListener("resize",size);size();requestAnimationFrame(frame);
 })();
 </script>
-<style id="santa-ui">
-#santaStage{position:absolute;inset:0;overflow:hidden;pointer-events:none;border-radius:14px;z-index:3}
-#santa{position:absolute;left:0;bottom:1%;display:none;will-change:transform;filter:drop-shadow(0 3px 6px rgba(0,0,0,.45)) drop-shadow(0 1px 2px rgba(0,0,0,.3))}
-#santa svg{width:100%;height:100%;overflow:visible;display:block}
-#santaTruck{position:absolute;left:0;bottom:2%;display:none;opacity:0;will-change:transform,opacity;filter:drop-shadow(0 4px 8px rgba(0,0,0,.5)) drop-shadow(0 1px 3px rgba(0,0,0,.35))}
-#santaTruck svg{width:100%;height:100%;overflow:visible;display:block}
-body.shift-night #santaTruck{filter:drop-shadow(0 0 6px rgba(255,255,255,.35)) drop-shadow(0 3px 6px rgba(0,0,0,.55))}
-#santaTruck .tk-wheel{transform-box:fill-box;transform-origin:center;animation:tkSpin .55s linear infinite}
-#santaTruck .tk-wave{transform-origin:52px 58px;animation:tkWave .65s ease-in-out infinite alternate}
-#santaTruck .tk-b1{animation:tkBlink .55s steps(1) infinite}
-#santaTruck .tk-b2{animation:tkBlink .55s steps(1) infinite reverse}
-#santaTruck .tk-bounce{animation:tkBounce .28s ease-in-out infinite alternate}
-@keyframes tkSpin{to{transform:rotate(-360deg)}}
-@keyframes tkWave{from{transform:rotate(-14deg)}to{transform:rotate(16deg)}}
-@keyframes tkBlink{0%{opacity:1}48%{opacity:1}50%{opacity:.12}98%{opacity:.12}100%{opacity:1}}
-@keyframes tkBounce{from{transform:translateY(0)}to{transform:translateY(-1.1px)}}
-body.shift-night #santa{filter:drop-shadow(0 0 5px rgba(255,255,255,.5)) drop-shadow(0 2px 4px rgba(0,0,0,.4))}
-#santa .sa-armS{display:none}
-#santa.look .sa-armS{display:inline}
-#santa.look .sa-armW{display:none}
-#santa .sa-lean{transition:transform .38s cubic-bezier(.4,0,.2,1);transform-origin:30px 58px}
-#santa.look .sa-lean{transform:rotate(-5deg)}
-#santa.walk .sa-bob{animation:saBob .48s ease-in-out infinite}
-#santa.walk .sa-legA{animation:saLeg .48s ease-in-out infinite alternate}
-#santa.walk .sa-legB{animation:saLeg .48s ease-in-out infinite alternate-reverse}
-#santa.walk .sa-armW{animation:saArm .48s ease-in-out infinite alternate-reverse}
-#santa .sa-legA{transform-origin:23px 58px}
-#santa .sa-legB{transform-origin:37px 58px}
-#santa .sa-armW{transform-origin:22px 34px}
-@keyframes saLeg{from{transform:rotate(-28deg)}to{transform:rotate(28deg)}}
-@keyframes saArm{from{transform:rotate(-22deg)}to{transform:rotate(22deg)}}
-@keyframes saBob{0%,100%{transform:translateY(0)}50%{transform:translateY(-2px)}}
-
+<style id="late-ui">
 /* v99: амблем = копче за аларм; боен број на смена; корекции во дневен извештај */
 header .emblem-center{cursor:pointer;-webkit-tap-highlight-color:transparent}
 header .emblem-center:active{filter:brightness(1.15)}
@@ -3999,66 +4056,5 @@ header .emblem-center:active{filter:brightness(1.15)}
 #dutyReportBox .report-text{white-space:pre-wrap;word-break:break-word;line-height:1.5;margin-top:6px}
 #dutyReportBox textarea.report-edit{width:100%;box-sizing:border-box;min-height:300px;padding:10px;font:inherit;font-size:16px;line-height:1.45;border-radius:8px;border:1px solid var(--border,#475569);background:var(--input-bg,#0f172a);color:inherit}
 </style>
-<script>
-/* Дедо Мраз во насловната (сезонски, 1 декември – 20 јануари): влегува од десно, застанува пред зградата,
-   гледа со дланка на чело и во тој момент зградата се претопува во реалната слика; потоа продолжува налево.
-   Посета на секои 2 минути (првата ~6 сек по отворање). Подесување: SANTA_STOP = каде застанува (0 лево … 1 десно). */
-(function(){
-  var SANTA_STOP=0.72, GARAGE_X=0.50, SANTA_EVERY=120000, SANTA_FIRST=6000;
-  function active(d){var m=d.getMonth(),day=d.getDate();return m===11||(m===0&&day<=20);}
-  if(!active(new Date()))return;
-  if(window.matchMedia&&matchMedia("(prefers-reduced-motion: reduce)").matches)return;
-  var wrap=document.getElementById("artWrap");if(!wrap)return;
-  var stage=document.createElement("div");stage.id="santaStage";stage.setAttribute("aria-hidden","true");
-  stage.innerHTML='<div id="santa"><svg viewBox="0 0 60 94" xmlns="http://www.w3.org/2000/svg"><defs><linearGradient id="saCoat" x1="0" y1="0" x2="1" y2="1"><stop offset="0%" stop-color="#e53935"/><stop offset="45%" stop-color="#c62828"/><stop offset="100%" stop-color="#a01818"/></linearGradient><linearGradient id="saCoatDark" x1="0" y1="0" x2="0" y2="1"><stop offset="0%" stop-color="#b71c1c"/><stop offset="100%" stop-color="#7f1010"/></linearGradient><linearGradient id="saSkin" x1="0" y1="0" x2="0" y2="1"><stop offset="0%" stop-color="#fdd5b5"/><stop offset="100%" stop-color="#e8b48a"/></linearGradient><linearGradient id="saBoot" x1="0" y1="0" x2="0" y2="1"><stop offset="0%" stop-color="#2d2d32"/><stop offset="100%" stop-color="#111114"/></linearGradient><linearGradient id="saFur" x1="0" y1="0" x2="0" y2="1"><stop offset="0%" stop-color="#ffffff"/><stop offset="100%" stop-color="#e8e8ec"/></linearGradient><radialGradient id="saCheek" cx="50%" cy="50%" r="50%"><stop offset="0%" stop-color="#f0a090" stop-opacity=".75"/><stop offset="100%" stop-color="#f0a090" stop-opacity="0"/></radialGradient></defs><g class="sa-bob"><g class="sa-lean"><ellipse cx="30" cy="91.5" rx="15" ry="2.2" fill="rgba(0,0,0,.22)"/><path d="M42 32 q14 3 12 24 q-1 7 -11 6z" fill="#6d4c2b"/><path d="M44 34 q7 2 7 11" stroke="#4e3420" stroke-width="1.3" fill="none" opacity=".7"/><path d="M45 48 q4 2 3 6" stroke="#8d6e4a" stroke-width="1" fill="none" opacity=".5"/><g class="sa-legB"><rect x="33" y="58" width="8.5" height="20" rx="3.5" fill="url(#saCoat)"/><rect x="31.5" y="75" width="12" height="10" rx="3.2" fill="url(#saBoot)"/><path d="M32 82h11" stroke="#0a0a0c" stroke-width="1.2" opacity=".5"/></g><g class="sa-legA"><rect x="18.5" y="58" width="8.5" height="20" rx="3.5" fill="url(#saCoatDark)"/><rect x="16.5" y="75" width="12" height="10" rx="3.2" fill="url(#saBoot)"/><path d="M17 82h11" stroke="#0a0a0c" stroke-width="1.2" opacity=".5"/></g><path d="M16 30 q2 -4 14 -4 q14 0 15 4 v28 q0 6 -14.5 7 q-14.5 -1 -14.5 -7z" fill="url(#saCoat)"/><path d="M20 32 q8 -2 12 0 v22 q-6 1 -12 0z" fill="#ff5252" opacity=".18"/><rect x="16.5" y="48" width="27" height="5.2" rx="1" fill="#1a1a1e"/><rect x="26.5" y="47.2" width="7" height="6.8" rx="1.2" fill="#f5c518"/><rect x="27.8" y="48.4" width="4.4" height="4.4" rx=".6" fill="#d4a50a" opacity=".7"/><path d="M16.5 56.5 h27 v4.5 q-13.5 3.5 -27 0z" fill="url(#saFur)"/><ellipse cx="19" cy="59" rx="2.2" ry="2" fill="#fff" opacity=".9"/><ellipse cx="25" cy="60" rx="2" ry="1.8" fill="#f5f5f8" opacity=".85"/><ellipse cx="31" cy="59.5" rx="2.3" ry="2" fill="#fff" opacity=".9"/><ellipse cx="37" cy="60" rx="2" ry="1.7" fill="#f0f0f4" opacity=".85"/><ellipse cx="41.5" cy="58.8" rx="1.8" ry="1.6" fill="#fff" opacity=".8"/><circle cx="29" cy="20" r="10.2" fill="url(#saSkin)"/><circle cx="22.5" cy="22.5" r="2.8" fill="url(#saCheek)"/><circle cx="35.5" cy="22.5" r="2.8" fill="url(#saCheek)"/><ellipse cx="24.8" cy="19.2" rx="1.55" ry="1.7" fill="#1a1a1e"/><circle cx="25.2" cy="18.7" r=".45" fill="#fff" opacity=".9"/><ellipse cx="33.2" cy="19.2" rx="1.55" ry="1.7" fill="#1a1a1e"/><circle cx="33.6" cy="18.7" r=".45" fill="#fff" opacity=".9"/><ellipse cx="29" cy="22.8" rx="1.6" ry="1.3" fill="#e09070"/><path d="M19.5 23 q-1.5 16 12 16.5 q12.5 -.5 11.5 -15.5 q-5 7 -12 4.5 q-5.5 -2 -11.5 -5z" fill="url(#saFur)"/><path d="M21 26 q3 10 9.5 11 q7 -1 9 -10" fill="none" stroke="#d0d0d6" stroke-width=".8" opacity=".6"/><ellipse cx="24" cy="32" rx="2.2" ry="2.5" fill="#fff" opacity=".5"/><ellipse cx="30" cy="35" rx="2.5" ry="2.8" fill="#fff" opacity=".45"/><ellipse cx="35.5" cy="31" rx="2" ry="2.2" fill="#fff" opacity=".5"/><path d="M24 24.5 q5 4 10 0" fill="none" stroke="#fff" stroke-width="2.2" stroke-linecap="round" opacity=".95"/><path d="M18.5 15.5 q1 -14 14.5 -13.5 q9 .5 10 11.5 q-12 -5 -24.5 2z" fill="url(#saCoat)"/><path d="M18 14.8 q13 -7 25.5 -.5 l-.6 3.8 q-12.5 -4.5 -24.3 1z" fill="url(#saFur)"/><circle cx="43.5" cy="4.5" r="3.6" fill="url(#saFur)"/><circle cx="43.5" cy="4.5" r="2.2" fill="#fff" opacity=".7"/><path d="M22 8 q6 -3 12 -1" fill="none" stroke="#ff6b6b" stroke-width="1.5" opacity=".25"/><g class="sa-armW"><path d="M22 34 L18.5 51" stroke="url(#saCoat)" stroke-width="7.2" stroke-linecap="round" fill="none"/><circle cx="18.2" cy="52.5" r="3.8" fill="url(#saFur)"/><circle cx="18.2" cy="52.5" r="2.4" fill="#fff" opacity=".6"/></g><g class="sa-armS"><path d="M22 34 L10.5 27 L18 11.5" stroke="url(#saCoat)" stroke-width="7" stroke-linecap="round" stroke-linejoin="round" fill="none"/><circle cx="10.2" cy="26.8" r="3.6" fill="url(#saFur)"/><rect x="13.8" y="8.2" width="9.5" height="5.2" rx="2.6" fill="url(#saSkin)" transform="rotate(-20 18.5 10.8)"/></g></g></g></svg></div>';
-  wrap.appendChild(stage);
-  var truck=document.createElement("div");truck.id="santaTruck";
-  truck.innerHTML='<svg viewBox="0 0 210 96" aria-hidden="true" xmlns="http://www.w3.org/2000/svg"><defs><linearGradient id="tkRed" x1="0" y1="0" x2="0" y2="1"><stop offset="0%" stop-color="#ef4444"/><stop offset="40%" stop-color="#dc2626"/><stop offset="100%" stop-color="#991b1b"/></linearGradient><linearGradient id="tkRedDark" x1="0" y1="0" x2="0" y2="1"><stop offset="0%" stop-color="#b91c1c"/><stop offset="100%" stop-color="#7f1d1d"/></linearGradient><linearGradient id="tkChrome" x1="0" y1="0" x2="0" y2="1"><stop offset="0%" stop-color="#f1f5f9"/><stop offset="50%" stop-color="#94a3b8"/><stop offset="100%" stop-color="#64748b"/></linearGradient><linearGradient id="tkGold" x1="0" y1="0" x2="1" y2="0"><stop offset="0%" stop-color="#fbbf24"/><stop offset="50%" stop-color="#f59e0b"/><stop offset="100%" stop-color="#d97706"/></linearGradient><linearGradient id="tkGlass" x1="0" y1="0" x2="0" y2="1"><stop offset="0%" stop-color="#bae6fd"/><stop offset="100%" stop-color="#38bdf8"/></linearGradient><linearGradient id="tkTire" x1="0" y1="0" x2="1" y2="1"><stop offset="0%" stop-color="#374151"/><stop offset="100%" stop-color="#111827"/></linearGradient><radialGradient id="tkRim" cx="40%" cy="35%" r="60%"><stop offset="0%" stop-color="#e2e8f0"/><stop offset="70%" stop-color="#94a3b8"/><stop offset="100%" stop-color="#475569"/></radialGradient></defs><ellipse cx="108" cy="91" rx="96" ry="3.2" fill="rgba(0,0,0,.28)"/><g class="tk-bounce"><rect x="72" y="20" width="130" height="46" rx="5" fill="url(#tkRed)"/><rect x="72" y="20" width="130" height="6" rx="2.5" fill="#f87171" opacity=".35"/><rect x="72" y="20" width="130" height="3.5" rx="1.5" fill="#7f1d1d" opacity=".5"/><path d="M10 68 V40 Q10 28 22 26 L48 20 H74 V68 Z" fill="url(#tkRed)"/><path d="M14 38 Q14 30 24 28 L48 23 H68 V48 H13.5 Z" fill="url(#tkGlass)" stroke="#7f1d1d" stroke-width="1.8" stroke-linejoin="round"/><path d="M16 30 Q24 26 40 24" fill="none" stroke="#fff" stroke-width="1.2" opacity=".2"/><g transform="translate(2,2)"><circle cx="50" cy="40" r="6.8" fill="#fdd5b5"/><path d="M44 42.5 Q45 55 51.5 55 Q58 54 56.5 42 Q53 47 50 45.5 Q47 47 44 42.5z" fill="#fff"/><path d="M43.5 37.5 Q44 28 52 28 Q58 29 57.5 36.5 Q50 34 43.5 37.5z" fill="#dc2626"/><rect x="43" y="35.8" width="15.5" height="3.2" rx="1.5" fill="#fff"/><circle cx="58.5" cy="31" r="2.5" fill="#fff"/><circle cx="47.2" cy="40" r="1" fill="#1a1a1e"/></g><g class="tk-wave"><path d="M49 56 L34 45 L29 34" stroke="#dc2626" stroke-width="5.5" stroke-linecap="round" stroke-linejoin="round" fill="none"/><circle cx="28.5" cy="32" r="3.6" fill="#fff"/></g><path d="M22 48 h48" stroke="#7f1d1d" stroke-width="1.4" opacity=".7"/><rect x="10" y="54" width="192" height="5" fill="url(#tkGold)"/><rect x="10" y="54" width="192" height="1.5" fill="#fde68a" opacity=".5"/><text x="137" y="46" text-anchor="middle" fill="#fff" font-family="system-ui,-apple-system,sans-serif" font-weight="800" font-size="12" letter-spacing="0.5" textLength="112" lengthAdjust="spacingAndGlyphs">СРЕЌНИ ПРАЗНИЦИ</text><path d="M76 62 h120" stroke="#991b1b" stroke-width="1.3" opacity=".8"/><rect x="84" y="11" width="110" height="4.5" rx="1.8" fill="url(#tkChrome)"/><rect x="84" y="16.5" width="110" height="3.2" rx="1.2" fill="#64748b"/><path d="M94 15.5 v-5.5 M108 15.5 v-5.5 M122 15.5 v-5.5 M136 15.5 v-5.5 M150 15.5 v-5.5 M164 15.5 v-5.5 M178 15.5 v-5.5" stroke="#cbd5e1" stroke-width="1.6"/><rect x="28" y="15" width="11" height="5.5" rx="1.8" fill="#3b82f6" class="tk-b1"/><rect x="28" y="15" width="11" height="2" rx="1" fill="#93c5fd" opacity=".5" class="tk-b1"/><rect x="42" y="15" width="11" height="5.5" rx="1.8" fill="#ef4444" class="tk-b2"/><rect x="42" y="15" width="11" height="2" rx="1" fill="#fca5a5" opacity=".5" class="tk-b2"/><rect x="6" y="60" width="10" height="7" rx="2.2" fill="url(#tkChrome)"/><rect x="9" y="50" width="5.5" height="7" rx="1.6" fill="#fde68a"/><rect x="68" y="32" width="4" height="8" rx="1" fill="#1e293b" opacity=".6"/></g><g class="tk-wheel"><circle cx="42" cy="71" r="13.5" fill="url(#tkTire)"/><circle cx="42" cy="71" r="8.5" fill="#1f2937"/><circle cx="42" cy="71" r="5.8" fill="url(#tkRim)"/><circle cx="42" cy="71" r="2.2" fill="#334155"/><path d="M42 63.5 v15 M34.5 71 h15" stroke="#475569" stroke-width="1.4" opacity=".7"/></g><g class="tk-wheel"><circle cx="155" cy="71" r="13.5" fill="url(#tkTire)"/><circle cx="155" cy="71" r="8.5" fill="#1f2937"/><circle cx="155" cy="71" r="5.8" fill="url(#tkRim)"/><circle cx="155" cy="71" r="2.2" fill="#334155"/><path d="M155 63.5 v15 M147.5 71 h15" stroke="#475569" stroke-width="1.4" opacity=".7"/></g><g class="tk-wheel"><circle cx="182" cy="71" r="13.5" fill="url(#tkTire)"/><circle cx="182" cy="71" r="8.5" fill="#1f2937"/><circle cx="182" cy="71" r="5.8" fill="url(#tkRim)"/><circle cx="182" cy="71" r="2.2" fill="#334155"/><path d="M182 63.5 v15 M174.5 71 h15" stroke="#475569" stroke-width="1.4" opacity=".7"/></g></svg>';
-  stage.appendChild(truck);
-  var el=stage.firstChild,busy=false,addedReal=false;
-  function wait(ms){return new Promise(function(r){setTimeout(r,ms)});}
-  function move(from,to,pxs){var dur=Math.max(2500,Math.abs(to-from)/pxs*1000);
-    var a=el.animate([{transform:"translateX("+from+"px)"},{transform:"translateX("+to+"px)"}],{duration:dur,easing:"linear",fill:"forwards"});
-    return a.finished.catch(function(){});}
-  async function visit(){
-    if(busy||document.hidden)return;
-    var W=stage.clientWidth,H=stage.clientHeight;if(W<120||H<50)return;
-    busy=true;
-    try{
-      var h=Math.max(48,Math.min(H*0.65,125)),w=h*60/94;
-      el.style.height=h+"px";el.style.width=w+"px";el.style.display="block";el.classList.remove("look");
-      var stopX=W*SANTA_STOP-w/2,pxs=Math.max(45,W/7);
-      el.classList.add("walk");await move(W+10,stopX,pxs);
-      el.classList.remove("walk");await wait(450);
-      el.classList.add("look");                       /* дланка на чело */
-      await wait(550);
-      if(!wrap.classList.contains("real")){wrap.classList.add("real");addedReal=true;}   /* зградата се менува */
-      await wait(3600);
-      if(addedReal){wrap.classList.remove("real");addedReal=false;}
-      await wait(900);
-      el.classList.remove("look");await wait(350);
-      /* Дедо Мраз „влегува“ во зградата */
-      var fa=el.animate([{opacity:1},{opacity:0}],{duration:650,easing:"ease-in",fill:"forwards"});
-      await fa.finished.catch(function(){});
-      el.style.display="none";fa.cancel();
-      await wait(1100);
-      /* камион излегува од средната гаража и тргнува налево */
-      var th=Math.max(54,Math.min(H*0.72,125)),tw=th*210/96;
-      truck.style.height=th+"px";truck.style.width=tw+"px";truck.style.display="block";
-      var gx=W*GARAGE_X-tw/2,vx=Math.max(50,W/5.5),tdur=Math.max(4000,(gx+tw+10)/vx*1000);
-      truck.style.opacity="1";
-      var ta=truck.animate([{transform:"translateX("+gx+"px)",opacity:0,offset:0},{transform:"translateX("+(gx-tw*0.08)+"px)",opacity:1,offset:.09},{transform:"translateX("+(-tw-10)+"px)",opacity:1,offset:1}],{duration:tdur,easing:"cubic-bezier(.35,0,.7,.9)",fill:"forwards"});
-      await ta.finished.catch(function(){});
-    }finally{
-      truck.style.display="none";truck.style.opacity="0";
-      if(addedReal){wrap.classList.remove("real");addedReal=false;}
-      el.classList.remove("walk","look");el.style.display="none";busy=false;
-    }
-  }
-  function tick(){ if(!active(new Date()))return; visit(); setTimeout(tick,SANTA_EVERY); }
-  setTimeout(tick,SANTA_FIRST);
-  window._santaVisit=visit;
-})();
-</script>
 </body>
 </html>
