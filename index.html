@@ -4001,41 +4001,6 @@ function fallbackCopyReport(text){
 }
 document.addEventListener("DOMContentLoaded",initDailyReportEntries);
 </script>
-<script>
-/* Сезонски режим: снегулки од 1 декември до 15 јануари (секоја година), автоматски исклучено надвор од периодот.
-   Боја: следи ја темата на апликацијата (дневна смена = златно жолти, ноќна = бели). */
-(function(){
-  function active(d){const m=d.getMonth(),day=d.getDate();return m===11||(m===0&&day<=15);}
-  if(!active(new Date()))return;
-  if(window.matchMedia&&matchMedia("(prefers-reduced-motion: reduce)").matches)return;
-  const c=document.createElement("canvas");c.id="snowCv";c.setAttribute("aria-hidden","true");
-  c.style.cssText="position:fixed;inset:0;width:100%;height:100%;pointer-events:none;z-index:8000";
-  document.body.appendChild(c);
-  const x=c.getContext("2d");let W=0,H=0,fl=[],run=true,last=0,midnightCheck=0;
-  const dpr=Math.min(window.devicePixelRatio||1,2);
-  function size(){W=innerWidth;H=innerHeight;c.width=W*dpr;c.height=H*dpr;x.setTransform(dpr,0,0,dpr,0,0);
-    const n=Math.round(Math.min(70,Math.max(28,W*H/16000)));
-    while(fl.length<n)fl.push(mk(true));fl.length=n;}
-  function mk(init){const r=1.2+Math.random()*2.6;
-    return{x:Math.random()*W,y:init?Math.random()*H:-8,r:r,v:12+r*9+Math.random()*10,ph:Math.random()*6.28,sw:6+Math.random()*14,o:.35+Math.random()*.45};}
-  function frame(t){
-    if(!run)return;requestAnimationFrame(frame);
-    const dt=Math.min(.05,(t-last)/1000||0);last=t;
-    const day=document.body.classList.contains("shift-day");
-    x.clearRect(0,0,W,H);
-    for(const f of fl){
-      f.y+=f.v*dt;f.ph+=dt*.9;const px=f.x+Math.sin(f.ph)*f.sw;
-      if(f.y>H+8){Object.assign(f,mk(false));}
-      x.beginPath();x.arc(px,f.y,f.r,0,6.283);
-      x.fillStyle=day?"rgba(234,170,20,"+f.o+")":"rgba(255,255,255,"+f.o+")";
-      x.shadowColor=day?"rgba(255,200,60,.55)":"rgba(255,255,255,.6)";x.shadowBlur=day?3:4;x.fill();
-    }
-    if(t-midnightCheck>60000){midnightCheck=t;if(!active(new Date())){run=false;c.remove();}}
-  }
-  document.addEventListener("visibilitychange",()=>{if(document.hidden)run=false;else if(!run&&c.isConnected){run=true;last=performance.now();requestAnimationFrame(frame);}});
-  addEventListener("resize",size);size();requestAnimationFrame(frame);
-})();
-</script>
 <style id="late-ui">
 /* v99: амблем = копче за аларм; боен број на смена; корекции во дневен извештај */
 header .emblem-center{cursor:pointer;-webkit-tap-highlight-color:transparent}
@@ -4071,7 +4036,13 @@ header .emblem-center:active{filter:brightness(1.15)}
 (function(){
   const inp=document.getElementById("alarmLocationInput"),box=document.getElementById("addrList");if(!inp||!box)return;
   let t=null,ctl=null,items=[],sel=-1;const cache={};
-  const BBOX="20.4,40.8,23.1,42.4",LAT=41.437,LON=22.643; // Македонија, со тежиште на Струмица
+  const BB={w:22.48,s:41.33,e:22.92,n:41.58},BBOX=BB.w+","+BB.s+","+BB.e+","+BB.n,LAT=41.437,LON=22.643; // само Струмица и околните села (вкл. Ново Село)
+  const km=c=>{const R=6371,r=Math.PI/180,dLa=(c[1]-LAT)*r,dLo=(c[0]-LON)*r,a=Math.sin(dLa/2)**2+Math.cos(LAT*r)*Math.cos(c[1]*r)*Math.sin(dLo/2)**2;return 2*R*Math.asin(Math.sqrt(a));};
+  // Само Струмица: во градот (≤6 км од центар), или адреса што во себе има „Струмица“/„Ново Село“ (општина и села), во рамки на рамката.
+  const inArea=f=>{const c=f.geometry&&f.geometry.coordinates;if(!c||c[0]<BB.w||c[0]>BB.e||c[1]<BB.s||c[1]>BB.n)return false;
+    if(km(c)<=6)return true;
+    const p=f.properties||{};const txt=[p.city,p.town,p.village,p.county,p.district,p.locality,p.name].filter(Boolean).join(" ");
+    return /струмиц|strumic|ново село|novo selo/i.test(txt);};
   function hide(){box.hidden=true;box.innerHTML="";items=[];sel=-1;}
   function label(p){
     const street=p.street&&p.housenumber?p.street+" "+p.housenumber:(p.street||"");
@@ -4091,10 +4062,10 @@ header .emblem-center:active{filter:brightness(1.15)}
     if(cache[q]){show(cache[q]);return;}
     if(ctl)ctl.abort();ctl=new AbortController();
     try{
-      const url="https://photon.komoot.io/api/?q="+encodeURIComponent(q)+"&limit=7&lat="+LAT+"&lon="+LON+"&bbox="+BBOX;
+      const url="https://photon.komoot.io/api/?q="+encodeURIComponent(q)+"&limit=10&lat="+LAT+"&lon="+LON+"&location_bias_scale=0.9&bbox="+BBOX;
       const r=await fetch(url,{signal:ctl.signal});if(!r.ok)return;
       const j=await r.json();const seen={};const out=[];
-      (j.features||[]).forEach(f=>{const l=label(f.properties||{});if(!l.main||seen[l.main+l.sub])return;seen[l.main+l.sub]=1;out.push(l);});
+      (j.features||[]).filter(inArea).forEach(f=>{const l=label(f.properties||{});if(!l.main||seen[l.main+l.sub])return;seen[l.main+l.sub]=1;out.push(l);});
       cache[q]=out;if(inp.value.trim()===q)show(out);
     }catch(e){}
   }
