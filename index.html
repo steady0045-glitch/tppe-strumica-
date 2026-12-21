@@ -1518,7 +1518,7 @@ body.is-admin #presLetter{cursor:pointer}
   <button type="button" class="fold-btn alarm-fold" id="alarmFoldBtn" onclick="toggleFold('alarmFormBody',this)" aria-expanded="false"><span>Аларм / интервенција</span><span class="chev" aria-hidden="true">▾</span></button>
   <div id="alarmFormBody" class="fold-body" hidden>
     <label for="alarmLocationInput" style="display:block;margin:12px 0 5px;font-weight:700">Место на интервенција</label>
-    <input id="alarmLocationInput" type="text" maxlength="80" placeholder="Пр. с. Вељуса, ул. Маршал Тито">
+    <div class="addr-wrap"><input id="alarmLocationInput" type="text" maxlength="80" placeholder="Пр. с. Вељуса, ул. Маршал Тито" autocomplete="off" autocorrect="off" aria-autocomplete="list" aria-controls="addrList"><div id="addrList" class="addr-list" role="listbox" hidden></div></div>
     <label for="alarmDetailsInput" style="display:block;margin:10px 0 5px;font-weight:700">Што гори / краток опис</label>
     <input id="alarmDetailsInput" type="text" maxlength="120" placeholder="Пр. пожар на куќа / запалена сува трева">
     <button id="alarmBtn" class="red full" onclick="startOrAddAlarm()">Вклучи аларм</button>
@@ -4055,6 +4055,66 @@ header .emblem-center:active{filter:brightness(1.15)}
 .di-edited{font-size:.75rem;opacity:.7;margin-left:6px;font-weight:600}
 #dutyReportBox .report-text{white-space:pre-wrap;word-break:break-word;line-height:1.5;margin-top:6px}
 #dutyReportBox textarea.report-edit{width:100%;box-sizing:border-box;min-height:300px;padding:10px;font:inherit;font-size:16px;line-height:1.45;border-radius:8px;border:1px solid var(--border,#475569);background:var(--input-bg,#0f172a);color:inherit}
+
+/* v103: автоматска адреса + будилник за смена */
+.addr-wrap{position:relative}
+.addr-list{position:absolute;left:0;right:0;top:100%;z-index:50;margin-top:4px;max-height:260px;overflow:auto;background:var(--surface,#15181d);border:1px solid var(--line,#2a2f37);border-radius:12px;box-shadow:0 12px 30px rgba(0,0,0,.45)}
+.addr-item{display:block;width:100%;text-align:left;margin:0;padding:11px 13px;border:0;border-bottom:1px solid var(--line,#2a2f37);border-radius:0;background:transparent;color:inherit;font:inherit;font-size:.95rem;cursor:pointer}
+.addr-item:last-child{border-bottom:0}
+.addr-item:hover,.addr-item.sel{background:rgba(255,255,255,.07)}
+.addr-item small{display:block;color:var(--muted,#9aa3ae);font-size:.78rem;margin-top:2px}
+.addr-hint{padding:10px 13px;font-size:.82rem;color:var(--muted,#9aa3ae)}
 </style>
+
+<script>
+/* ===== Автоматска адреса (OpenStreetMap / Photon) за место на интервенција ===== */
+(function(){
+  const inp=document.getElementById("alarmLocationInput"),box=document.getElementById("addrList");if(!inp||!box)return;
+  let t=null,ctl=null,items=[],sel=-1;const cache={};
+  const BBOX="20.4,40.8,23.1,42.4",LAT=41.437,LON=22.643; // Македонија, со тежиште на Струмица
+  function hide(){box.hidden=true;box.innerHTML="";items=[];sel=-1;}
+  function label(p){
+    const street=p.street&&p.housenumber?p.street+" "+p.housenumber:(p.street||"");
+    const first=p.name&&p.name!==street?p.name:(street||p.name||"");
+    const place=[p.locality||p.district,p.city||p.town||p.village||p.county].filter((v,i,a)=>v&&a.indexOf(v)===i).join(", ");
+    const main=(p.name&&street&&p.name!==street)?p.name+", "+street:first;
+    return {main:main||place,sub:main&&place&&main!==place?place:""};
+  }
+  function show(list){
+    items=list;sel=-1;
+    if(!list.length){hide();return;}
+    box.innerHTML=list.map((x,i)=>'<button type="button" class="addr-item" role="option" data-i="'+i+'">'+escapeHTML(x.main)+(x.sub?"<small>"+escapeHTML(x.sub)+"</small>":"")+"</button>").join("");
+    box.hidden=false;
+  }
+  function pick(i){const x=items[i];if(!x)return;inp.value=(x.sub&&x.main.indexOf(x.sub.split(",")[0])<0?x.main+", "+x.sub.split(",")[0]:x.main).slice(0,80);hide();inp.dispatchEvent(new Event("input",{bubbles:true}));}
+  async function search(q){
+    if(cache[q]){show(cache[q]);return;}
+    if(ctl)ctl.abort();ctl=new AbortController();
+    try{
+      const url="https://photon.komoot.io/api/?q="+encodeURIComponent(q)+"&limit=7&lat="+LAT+"&lon="+LON+"&bbox="+BBOX;
+      const r=await fetch(url,{signal:ctl.signal});if(!r.ok)return;
+      const j=await r.json();const seen={};const out=[];
+      (j.features||[]).forEach(f=>{const l=label(f.properties||{});if(!l.main||seen[l.main+l.sub])return;seen[l.main+l.sub]=1;out.push(l);});
+      cache[q]=out;if(inp.value.trim()===q)show(out);
+    }catch(e){}
+  }
+  inp.addEventListener("input",()=>{
+    clearTimeout(t);const q=inp.value.trim();
+    if(q.length<3||!navigator.onLine){hide();return;}
+    t=setTimeout(()=>search(q),350);
+  });
+  inp.addEventListener("keydown",e=>{
+    if(box.hidden)return;
+    const bs=[...box.children];
+    if(e.key==="ArrowDown"||e.key==="ArrowUp"){e.preventDefault();sel=(sel+(e.key==="ArrowDown"?1:-1)+bs.length)%bs.length;bs.forEach((b,i)=>b.classList.toggle("sel",i===sel));}
+    else if(e.key==="Enter"&&sel>=0){e.preventDefault();pick(sel);}
+    else if(e.key==="Escape"){hide();}
+  });
+  box.addEventListener("mousedown",e=>e.preventDefault());
+  box.addEventListener("click",e=>{const b=e.target.closest(".addr-item");if(b)pick(+b.dataset.i);});
+  inp.addEventListener("blur",()=>setTimeout(hide,150));
+})();
+
+</script>
 </body>
 </html>
