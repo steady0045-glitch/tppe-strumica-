@@ -863,6 +863,40 @@ button.green{box-shadow:0 0 0 1px rgba(22,163,74,.3)}
   header#mainHeader{overflow:visible}
 }
 </style>
+<style id="v108-calendar">
+#calendar{width:100%;table-layout:fixed;border-collapse:separate;border-spacing:3px}
+#calendar th{padding:4px 0;font-size:.72rem;text-align:center}
+#calendar td.cal-empty{background:none;border:0;padding:0}
+#calendar td.cal-day{padding:3px;border:1px solid var(--line,#2a2f37);border-radius:8px;vertical-align:top;cursor:pointer;text-align:center}
+#calendar td.cal-wk{background:rgba(148,163,184,.12)}
+#calendar td.cal-hol{border:2px solid #f59e0b;background:rgba(245,158,11,.14)}
+#calendar td.cal-today{box-shadow:0 0 0 2px #ef4444}
+#calendar td.cal-sel{box-shadow:0 0 0 3px #2563eb}
+.cal-num{font-weight:800;font-size:.85rem;line-height:1.3}
+.cal-num i{font-style:normal;color:#f59e0b;margin-left:2px}
+.cal-name{display:none}
+.cal-shift{margin-top:3px;border-radius:6px;background:color-mix(in srgb,var(--c) 24%,transparent);border-left:3px solid var(--c);color:var(--ct);line-height:1.25;padding:2px 0}
+.cal-shift span{display:none}
+.cal-shift b{font-size:1rem}
+.cal-night{border-left:0;border-right:3px solid var(--c)}
+.cal-shift em{display:block;font-style:normal;font-size:.54rem;font-weight:800;white-space:nowrap;letter-spacing:-.02em}
+.cal-mark{outline:1.5px solid #f59e0b;outline-offset:-1px}
+#calHolidays{list-style:none;padding:0;margin:10px 0 0;display:grid;gap:6px}
+#calHolidays li{border-left:4px solid #f59e0b;padding:4px 10px;font-size:.85rem}
+#calHolidays li span{display:block;opacity:.8}
+@media (min-width:900px){
+  #tab-calendar>.panel{grid-column:1/-1}
+  #calendar{border-spacing:6px}
+  #calendar th{font-size:.9rem}
+  #calendar td.cal-day{padding:6px 8px}
+  .cal-num{text-align:left;font-size:1rem}
+  .cal-name{display:block;text-align:left;font-size:.72rem;font-weight:700;line-height:1.2;color:var(--amber-ink,#f59e0b)}
+  .cal-shift{display:flex;align-items:center;justify-content:center;gap:8px;padding:3px 4px}
+  .cal-shift span{display:inline;font-size:.75rem;font-weight:600}
+  .cal-shift em{font-size:.7rem}
+  #calHolidays{grid-template-columns:repeat(2,minmax(0,1fr))}
+}
+</style>
 <style id="share-ui">
 .alarm-share{display:block;width:100%;margin:10px 0 4px;min-height:50px;background:#fff;color:#8f1d12;border:0;border-radius:var(--r-md,10px);font-family:var(--font-head,inherit);font-size:1.2rem;font-weight:700;letter-spacing:.02em;box-shadow:inset 0 -2px 0 rgba(0,0,0,.12)}
 .alarm-share:active{filter:brightness(.93)}
@@ -1514,43 +1548,38 @@ body.is-admin #presLetter{cursor:pointer}
   <p class="note info-text" id="fleetHint" hidden>Двоен допир на возило = на терен (повтори за враќање). Задржи возило = неисправно / повторно исправно.</p>
 </div>
 <div class="panel" id="noticePanel" style="display:none"><h2>Огласна табла</h2><div id="noticeBoard"></div></div>
-<style id="v107-ticker">
-#noticeBoard{height:180px;overflow-y:auto;scrollbar-width:none;overflow-anchor:none;-webkit-mask-image:linear-gradient(transparent,#000 10px,#000 calc(100% - 10px),transparent);mask-image:linear-gradient(transparent,#000 10px,#000 calc(100% - 10px),transparent)}
-#noticeBoard::-webkit-scrollbar{display:none}
+<style id="v109-ticker">
+#noticeBoard{height:180px;overflow:hidden;-webkit-mask-image:linear-gradient(transparent,#000 10px,#000 calc(100% - 10px),transparent);mask-image:linear-gradient(transparent,#000 10px,#000 calc(100% - 10px),transparent)}
+#noticeBoard .tk-track{will-change:transform}
 #noticeBoard .tk-set{display:flow-root}
 </style>
 <script>
 /* Огласна табла: текстот се движи нагоре во круг */
 (function(){
   const SPEED=16;      /* пиксели во секунда – поголем број = побрзо */
-  const HOLD=3000;     /* пауза (ms) на почеток и по допир */
+  const HOLD=2000;     /* пауза (ms) на почеток и по допир */
   const board=document.getElementById("noticeBoard");
-  let html=null,a,b,gap,tail,pos=0,last=0,wait=0,touching=false;
+  let html=null,track,a,gap,pos=0,last=0,wait=0,touching=false;
   window.tickerSet=function(h){
     if(h===html)return;            /* нема промена – не почнувај одново */
     html=h;
-    board.innerHTML='<div class="tk-set">'+h+'</div><div></div><div class="tk-set" aria-hidden="true">'+h+'</div><div></div>';
-    [a,gap,b,tail]=board.children;
-    pos=0;board.scrollTop=0;wait=performance.now()+HOLD;
+    board.innerHTML='<div class="tk-track"><div class="tk-set">'+h+'</div><div></div><div class="tk-set" aria-hidden="true">'+h+'</div></div>';
+    track=board.firstChild;[a,gap]=track.children;
+    pos=0;wait=performance.now()+HOLD;
   };
-  function hold(){wait=performance.now()+HOLD}
+  function release(){if(touching){touching=false;wait=performance.now()+HOLD}}
   board.addEventListener("pointerdown",()=>{touching=true});
-  ["pointerup","pointercancel"].forEach(e=>addEventListener(e,()=>{if(touching){touching=false;hold()}}));
-  board.addEventListener("touchstart",()=>{touching=true},{passive:true});
-  ["touchend","touchcancel"].forEach(e=>board.addEventListener(e,()=>{touching=false;hold()},{passive:true}));
-  board.addEventListener("wheel",hold,{passive:true});
+  ["pointerup","pointercancel","touchend","touchcancel"].forEach(e=>addEventListener(e,release,{passive:true}));
   function step(t){
     requestAnimationFrame(step);
-    const dt=Math.min(t-last,100);last=t;
+    const dt=Math.max(0,Math.min(t-last,100));last=t;
     const H=board.clientHeight,h=a?a.offsetHeight:0;
     if(!H||!h)return;              /* таблата е скриена */
-    const g=Math.max(16,H-h),period=h+g;
-    gap.style.height=g+"px";tail.style.height=H+"px";
-    if(touching||t<wait){          /* корисникот чита или лизга сам */
-      pos=board.scrollTop%period;return;
-    }
-    pos=(pos+SPEED*dt/1000)%period;
-    board.scrollTop=pos;
+    const g=Math.max(16,H-h);
+    gap.style.height=g+"px";
+    if(!touching&&t>=wait)pos=(pos+SPEED*dt/1000)%(h+g);
+    board.scrollTop=0;             /* движењето е само преку transform */
+    track.style.transform="translate3d(0,"+(-pos)+"px,0)";
   }
   requestAnimationFrame(step);
 })();
@@ -1582,8 +1611,9 @@ body.is-admin #presLetter{cursor:pointer}
 <div class="panel">
   <h2>Месечен преглед</h2>
   <div class="controls"><button onclick="monthMove(-1)">❮</button><strong id="monthLabel"></strong><button onclick="monthMove(1)">❯</button></div>
-  <div style="overflow-x:auto;margin-top:10px"><table id="calendar"></table></div>
-  <p class="note">Допри на ден за да ги видиш смените.</p>
+  <div style="margin-top:10px"><table id="calendar"></table></div>
+  <ul id="calHolidays"></ul>
+  <p class="note">Горе е дневната смена (07–19), долу ноќната (19–07). ★ означува празник. Допри на ден за да ги видиш смените.</p>
 </div>
 </section>
 <section class="tab-page" id="tab-station" data-tab="station">
@@ -2848,25 +2878,41 @@ function renderMonthHours(){
 function drawCalendar(){
   const y=monthDate.getFullYear(),m=monthDate.getMonth();
   document.getElementById("monthLabel").textContent=mkDT(monthDate,{month:"long",year:true});
-  let html="<tr><th>Датум</th><th>Ден</th><th>Ноќ</th></tr>";
   const days=new Date(y,m+1,0).getDate(),selected=document.getElementById("date").value;
+  const now=new Date(),todayKey=now.toDateString();
+  const hn=x=>holidayName(x.getFullYear(),x.getMonth(),x.getDate());
+  const team=n=>`style="--c:var(--t${n});--ct:var(--t${n}t)"`;
+  const dm=x=>String(x.getDate()).padStart(2,"0")+"."+String(x.getMonth()+1).padStart(2,"0");
+  let html="<thead><tr>"+["Пон","Вто","Сре","Чет","Пет","Саб","Нед"].map(n=>`<th>${n}</th>`).join("")+"</tr></thead><tbody><tr>";
+  const lead=(new Date(y,m,1).getDay()+6)%7;
+  html+='<td class="cal-empty"></td>'.repeat(lead);
+  const list=[];
   for(let d=1;d<=days;d++){
-    const date=new Date(y,m,d),a=getSlot(date,7),b=getSlot(date,19);
+    const date=new Date(y,m,d),a=getSlot(date,7).duty,b=getSlot(date,19).duty;
     const key=`${y}-${String(m+1).padStart(2,"0")}-${String(d).padStart(2,"0")}`;
-    const hol=holidayName(y,m,d);
-    const isWeekend=date.getDay()===0||date.getDay()===6;
-    const sel=key===selected?"outline:2px solid #fbbf24;outline-offset:-2px;":"";
-    const holClass=hol?" cell-holiday":"";
-    const holTxt=hol?`<span class="holiday-mark">🎉 ${hol}</span>`:"";
-    const wkMark=isWeekend?`<span class="weekend-mark">${date.getDay()===6?"сб":"нд"}</span>`:"";
-    const rowClass=isWeekend?" weekend-row":"";
-    const dutyHolidayClass=hol?" holiday-duty-cell":"";
-    html+=`<tr class="${rowClass.trim()}" data-date="${key}" style="${sel}" onclick="chooseDay('${key}')" title="${hol||(isWeekend?(date.getDay()===6?"Сабота":"Недела"):"")}">
-      <td class="${holClass}">${String(d).padStart(2,"0")}${wkMark}${holTxt}</td>
-      <td class="cell-t${a.duty}${dutyHolidayClass}" title="Дневна смена ${a.duty}${hol?" · "+hol:""}">${a.duty}</td>
-      <td class="cell-t${b.duty}${dutyHolidayClass}" title="Ноќна смена ${b.duty}${hol?" · "+hol:""}">${b.duty}</td></tr>`;
+    const hol=hn(date),nextHol=hn(new Date(y,m,d+1));
+    const dow=date.getDay();
+    const cls=["cal-day",dow===0||dow===6?"cal-wk":"",hol?"cal-hol":"",date.toDateString()===todayKey?"cal-today":"",key===selected?"cal-sel":""].filter(Boolean).join(" ");
+    /* ноќната смена 19–07 може да фати празник пред и/или по полноќ */
+    const nightMark=hol&&nextHol?"★ 19–07":nextHol?"★ 00–07":hol?"★ 19–00":"";
+    const tip=[hol?"Празник: "+hol:"",nextHol?`Ноќната смена ${b} од 00:00 до 07:00 го фаќа празникот: ${nextHol}`:""].filter(Boolean).join(" · ");
+    html+=`<td class="${cls}" data-date="${key}" onclick="chooseDay('${key}')" title="${tip}">
+      <div class="cal-num">${d}${hol?'<i>★</i>':''}</div>
+      ${hol?`<div class="cal-name">${hol}</div>`:""}
+      <div class="cal-shift${hol?" cal-mark":""}" ${team(a)}><span>Ден</span><b>${a}</b></div>
+      <div class="cal-shift cal-night${nightMark?" cal-mark":""}" ${team(b)}><span>Ноќ</span><b>${b}</b>${nightMark?`<em>${nightMark}</em>`:""}</div></td>`;
+    if((lead+d)%7===0&&d<days) html+="</tr><tr>";
+    if(hol){
+      const prev=new Date(y,m,d-1);
+      list.push(`<li><strong>★ ${dm(date)} — ${hol}</strong><span>00–07: Смена ${getSlot(prev,19).duty} (ноќна од ${dm(prev)}) · 07–19: Смена ${a} · 19–00: Смена ${b}</span></li>`);
+    }
   }
+  html+='<td class="cal-empty"></td>'.repeat((7-(lead+days)%7)%7)+"</tr></tbody>";
   document.getElementById("calendar").innerHTML=html;
+  /* ако 1-ви од следниот месец е празник, последната ноќ го фаќа */
+  const first=new Date(y,m+1,1),fh=hn(first);
+  if(fh) list.push(`<li><strong>★ ${dm(first)} — ${fh}</strong><span>00–07: Смена ${getSlot(new Date(y,m,days),19).duty} (ноќна од ${dm(new Date(y,m,days))})</span></li>`);
+  document.getElementById("calHolidays").innerHTML=list.join("");
   if(typeof renderMonthHours==="function") renderMonthHours();
 }
 function pickDate(){const el=document.getElementById("date");try{if(el.showPicker){el.showPicker();return;}}catch(e){}el.style.cssText="position:static;opacity:1;height:auto;width:100%;margin-top:10px";el.focus();}
@@ -2883,7 +2929,9 @@ function updateDateSplit(){
   host.style.setProperty("--ca","var(--t"+a+")");host.style.setProperty("--cb","var(--t"+b+")");
   host.style.setProperty("--ta","var(--t"+a+"t)");host.style.setProperty("--tb","var(--t"+b+"t)");
   host.innerHTML='<div class="ds-half"><small>Ден 07–19</small><b>'+a+'</b></div><div class="ds-half"><small>Ноќ 19–07</small><b>'+b+'</b></div>'
-    +(hol?'<div class="ds-hol">★ '+hol+'</div>':'');
+    +(hol?'<div class="ds-hol">★ '+hol+'</div>':'')
+  const nh=holidayName(y,m-1,d+1);
+  if(nh) host.innerHTML+='<div class="ds-hol">★ Ноќната смена '+b+' од 00:00 до 07:00 го фаќа празникот: '+nh+'</div>';
 }
 (function(){const _r=render;render=function(admin){_r(admin);try{updateDateSplit();}catch(e){}};})();
 function chooseDay(v){document.getElementById("date").value=v;render(window.IS_ADMIN);window.scrollTo(0,0)}
