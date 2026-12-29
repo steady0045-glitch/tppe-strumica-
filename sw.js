@@ -74,7 +74,7 @@ self.addEventListener("notificationclick", (event) => {
   })());
 });
 
-const CACHE_NAME = "tppe-strumica-v112";
+const CACHE_NAME = "tppe-strumica-v114";
 const ASSETS = [
   APP_URL,
   APP_URL + "index.html",
@@ -85,7 +85,9 @@ const ASSETS = [
 self.addEventListener("install", (event) => {
   event.waitUntil(
     caches.open(CACHE_NAME)
-      .then(cache => cache.addAll(ASSETS))
+      .then(cache => cache.addAll(ASSETS).then(() =>
+        Promise.all(["splash/naslov-nok.webp", "splash/naslov-den.webp"]
+          .map(f => cache.add(APP_URL + f).catch(() => {})))))
       .then(() => self.skipWaiting())
   );
 });
