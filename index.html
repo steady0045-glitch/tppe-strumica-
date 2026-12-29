@@ -1756,6 +1756,29 @@ body.is-admin #presLetter{cursor:pointer}
   <h2>Пресметка на часови</h2>
   <div class="controls" style="margin-bottom:8px"><button onclick="monthMove(-1)">❮</button><strong id="monthHoursLabel"></strong><button onclick="monthMove(1)">❯</button></div>
   <div id="monthHoursBox" style="overflow-x:auto"></div>
+  <div id="adminShiftLedger" style="margin-top:18px;padding-top:14px;border-top:1px solid var(--line,#343a40)">
+    <h3 style="margin:0 0 6px">Евиденција на вишок часови по смена</h3>
+    <p class="note">Административна евиденција одделна од личниот „Мој Биланс“. Се води за секој пожарникар во избраната смена.</p>
+    <label style="display:block;margin:10px 0 5px;font-weight:700">Избери смена</label>
+    <select id="adminLedgerShift" onchange="adminLedgerLoad()" style="width:100%;padding:11px;border-radius:9px;background:var(--input);color:var(--text);border:1px solid var(--line)">
+      <option value="1">Смена 1</option><option value="2">Смена 2</option><option value="3">Смена 3</option><option value="4">Смена 4</option>
+    </select>
+    <div id="adminLedgerSummary" class="bal-summary" style="margin-top:10px"></div>
+    <div id="adminLedgerRoster" style="overflow-x:auto"></div>
+    <div style="margin-top:14px;padding:12px;border:1px solid var(--line);border-radius:12px">
+      <h3 style="margin:0 0 8px">Нов запис / корекција</h3>
+      <label style="display:block;margin:7px 0 4px">Пожарникар</label>
+      <select id="adminLedgerPerson" style="width:100%;padding:11px;border-radius:9px;background:var(--input);color:var(--text);border:1px solid var(--line)"></select>
+      <div class="bal-seg small" style="margin-top:9px"><button type="button" id="adminLedgerAdd" class="on" onclick="adminLedgerType('add')">Додај вишок</button><button type="button" id="adminLedgerSubtract" onclick="adminLedgerType('subtract')">Одземи часови</button></div>
+      <div class="bal-form" style="margin-top:8px">
+        <label>Датум<input type="date" id="adminLedgerDate"></label>
+        <label>Часови<input type="text" id="adminLedgerHours" inputmode="decimal" placeholder="на пр. 8 или 2:30"></label>
+        <label class="wide">Причина / забелешка<input type="text" id="adminLedgerNote" maxlength="160" placeholder="Причина за внесување или корекција"></label>
+        <button type="button" class="green" onclick="adminLedgerSave()">Зачувај запис</button>
+      </div>
+    </div>
+    <div id="adminLedgerHistory" class="bal-list" style="margin-top:12px"></div>
+  </div>
   <div id="surplusPublish" class="pub-box">
     <h3 style="margin:18px 0 6px">Огласна табла</h3>
     <p class="note">Ги објавува вишок часовите по смена за избраниот месец на огласната табла (ги гледаат сите). Прво ќе те праша дали си сигурен.</p>
@@ -1855,10 +1878,27 @@ async function tppeRegisterToken(user){
     });
   }
   if(!token)throw new Error("Firebase не врати токен за овој уред.");
-  let saved=null;try{saved=localStorage.getItem("tppePushToken_"+user.uid);}catch(e){}
-  if(saved!==token){
-    await db.collection("fcmTokens").doc(user.uid).set({token,uid:user.uid,email:user.email||"",updatedAt:Date.now()});
-    try{localStorage.setItem("tppePushToken_"+user.uid,token);}catch(e){}
+  // Секогаш усогласи го Firestore записот. localStorage не е доказ дека
+  // документот на серверот сè уште постои (може да бил избришан/изгубен).
+  await db.collection("fcmTokens").doc(user.uid).set({
+    token,uid:user.uid,email:user.email||"",updatedAt:Date.now(),
+    platform:"web",userAgent:String(navigator.userAgent||"").slice(0,240)
+  },{merge:true});
+  try{localStorage.setItem("tppePushToken_"+user.uid,token);}catch(e){}
+  if(!messaging._tppeRefreshHooked && typeof messaging.onTokenRefresh==="function"){
+    messaging._tppeRefreshHooked=true;
+    messaging.onTokenRefresh(async()=>{
+      try{
+        const fresh=await messaging.getToken({vapidKey:TPPE_VAPID_KEY,serviceWorkerRegistration:registration});
+        if(fresh && auth.currentUser){
+          await db.collection("fcmTokens").doc(auth.currentUser.uid).set({
+            token:fresh,uid:auth.currentUser.uid,email:auth.currentUser.email||"",
+            updatedAt:Date.now(),platform:"web",userAgent:String(navigator.userAgent||"").slice(0,240)
+          },{merge:true});
+          try{localStorage.setItem("tppePushToken_"+auth.currentUser.uid,fresh);}catch(e){}
+        }
+      }catch(err){console.error("TPPE token refresh:",err);}
+    });
   }
   try{localStorage.setItem("tppePushEnabled_"+user.uid,"1");}catch(e){}
   const enableButton=document.getElementById("tppePushEnableButton");
@@ -3291,6 +3331,92 @@ function balAddOvertime(e){if(e)e.preventDefault();
   if(ok){document.getElementById("otNote").value="";document.getElementById("otHours").value="";}return false;}
 function balDelete(sub,id){if(!confirm("Избриши го записот?"))return;balRef(sub).doc(id).delete().catch(err=>balToast("Не се избриша: "+(err.message||"грешка"),true));}
 
+/* ----- Административна евиденција на вишок часови по смена (одделна од Мој Биланс) ----- */
+let adminLedgerUnsub=null,adminLedgerEntries=[],adminLedgerKind="add";
+function adminLedgerType(kind){
+  adminLedgerKind=kind;
+  const a=document.getElementById("adminLedgerAdd"),s=document.getElementById("adminLedgerSubtract");
+  if(a)a.classList.toggle("on",kind==="add");
+  if(s)s.classList.toggle("on",kind==="subtract");
+}
+function adminLedgerLoad(){
+  if(!window.IS_ADMIN){return;}
+  if(adminLedgerUnsub){try{adminLedgerUnsub();}catch(e){}adminLedgerUnsub=null;}
+  const sel=document.getElementById("adminLedgerShift");
+  const shift=String(sel&&sel.value||"1");
+  const roster=(teams&&teams[shift])||DEFAULT_TEAMS[shift]||[];
+  const person=document.getElementById("adminLedgerPerson");
+  if(person){
+    const previous=person.value;
+    person.innerHTML=roster.map(n=>'<option value="'+escapeHTML(n)+'">'+escapeHTML(n)+'</option>').join("");
+    if(roster.includes(previous))person.value=previous;
+  }
+  const host=document.getElementById("adminLedgerHistory");
+  if(host)host.innerHTML='<p class="note">Се вчитува евиденцијата…</p>';
+  try{
+    adminLedgerUnsub=db.collection("shiftHourLedgers").doc("shift_"+shift).collection("entries")
+      .orderBy("date","desc").onSnapshot(snap=>{
+        adminLedgerEntries=snap.docs.map(d=>Object.assign({id:d.id},d.data()));
+        renderAdminLedger();
+      },err=>{
+        console.error("Admin shift ledger:",err);
+        if(host)host.innerHTML='<p class="note">Не може да се вчита евиденцијата. Провери ги Firestore Rules. '+escapeHTML(err.message||"")+'</p>';
+      });
+  }catch(err){if(host)host.textContent="Грешка при вчитување: "+err.message;}
+}
+function renderAdminLedger(){
+  const shift=String((document.getElementById("adminLedgerShift")||{}).value||"1");
+  const roster=(teams&&teams[shift])||DEFAULT_TEAMS[shift]||[];
+  const totals={};roster.forEach(n=>totals[n]={add:0,subtract:0,balance:0});
+  adminLedgerEntries.forEach(e=>{
+    const n=String(e.person||"");
+    if(!totals[n])totals[n]={add:0,subtract:0,balance:0};
+    const hours=Number(e.hours)||0;
+    if(e.kind==="subtract"){totals[n].subtract+=hours;totals[n].balance-=hours;}
+    else{totals[n].add+=hours;totals[n].balance+=hours;}
+  });
+  const total=Object.values(totals).reduce((a,x)=>a+x.balance,0);
+  const summary=document.getElementById("adminLedgerSummary");
+  if(summary)summary.innerHTML='<div class="bal-big"><small>Вкупен преостанат вишок – Смена '+shift+'</small><b>'+fmtH(total)+'</b></div>';
+  const table=document.getElementById("adminLedgerRoster");
+  if(table)table.innerHTML='<table style="width:100%;border-collapse:collapse;font-size:.84rem;text-align:center"><thead><tr><th style="padding:7px 4px;text-align:left">Пожарникар</th><th>Добиени</th><th>Одземени</th><th>Салдо</th></tr></thead><tbody>'+
+    roster.map(n=>'<tr style="border-top:1px solid var(--line)"><td style="padding:8px 4px;text-align:left">'+escapeHTML(n)+'</td><td>'+fmtH(totals[n].add)+'</td><td>'+fmtH(totals[n].subtract)+'</td><td style="font-weight:800;color:'+(totals[n].balance<0?'#f87171':'#34d399')+'">'+fmtH(totals[n].balance)+'</td></tr>').join("")+'</tbody></table>';
+  const hist=document.getElementById("adminLedgerHistory");
+  if(hist){
+    const rows=adminLedgerEntries.slice().sort((a,b)=>String(b.date||"").localeCompare(String(a.date||""))||(b.ts||0)-(a.ts||0));
+    hist.innerHTML=rows.length?'<h3>Историја на смена '+shift+'</h3>'+rows.map(e=>'<div class="bal-row"><div><b>'+escapeHTML(e.person||"")+' · '+escapeHTML(dateLabel(e.date||""))+'</b><small>'+escapeHTML(e.note||"")+' · '+escapeHTML(e.adminEmail||"Администратор")+'</small></div><span class="bal-h '+(e.kind==="subtract"?"neg":"pos")+'">'+(e.kind==="subtract"?"−":"+")+fmtH(Number(e.hours)||0)+'</span></div>').join(""):'<p class="note">Сè уште нема записи за оваа смена.</p>';
+  }
+}
+async function adminLedgerSave(){
+  if(!window.IS_ADMIN||!auth.currentUser){alert("Само најавен администратор може да внесува записи.");return;}
+  if(!requirePin())return;
+  const shift=String((document.getElementById("adminLedgerShift")||{}).value||"1");
+  const person=(document.getElementById("adminLedgerPerson")||{}).value||"";
+  const date=(document.getElementById("adminLedgerDate")||{}).value||"";
+  const hours=parseH((document.getElementById("adminLedgerHours")||{}).value);
+  const note=(document.getElementById("adminLedgerNote")||{}).value||"";
+  const roster=(teams&&teams[shift])||DEFAULT_TEAMS[shift]||[];
+  if(!roster.includes(person)){alert("Избери пожарникар од избраната смена.");return;}
+  if(!/^\\d{4}-\\d{2}-\\d{2}$/.test(date)){alert("Внеси датум.");return;}
+  if(!(hours>0)||hours>300){alert("Внеси валиден број на часови.");return;}
+  if(adminLedgerKind==="subtract"){
+    const current=adminLedgerEntries.filter(e=>e.person===person).reduce((sum,e)=>sum+(e.kind==="subtract"?-Number(e.hours):Number(e.hours)),0);
+    if(hours>current){if(!confirm("Одземањето ќе создаде негативно салдо ("+fmtH(current-hours)+"). Продолжи?"))return;}
+  }
+  const btn=document.querySelector('#adminShiftLedger button[onclick="adminLedgerSave()"]');
+  if(btn)btn.disabled=true;
+  try{
+    await db.collection("shiftHourLedgers").doc("shift_"+shift).collection("entries").add({
+      person,shift:Number(shift),date,hours:Math.round(hours*100)/100,kind:adminLedgerKind,
+      note:String(note).slice(0,160),ts:Date.now(),adminUid:auth.currentUser.uid,
+      adminEmail:auth.currentUser.email||""
+    });
+    const hi=document.getElementById("adminLedgerHours"),ni=document.getElementById("adminLedgerNote");
+    if(hi)hi.value="";if(ni)ni.value="";
+    balToast("✓ Административниот запис е зачуван.");
+  }catch(err){console.error(err);alert("Не може да се зачува записот: "+(err.message||err));}
+  finally{if(btn)btn.disabled=false;}
+}
 /* ----- Админ: објава на вишок часови по смена на огласната табла ----- */
 function postSurplusNotice(){
   if(!requirePin())return;
@@ -3520,12 +3646,12 @@ function openAdminSheet(mode){
   document.getElementById("sheetTitle").textContent=mode==="report"?"Дневен извештај":mode==="hours"?"Работни часови":mode==="notice"?"Ново соопштение":"Уредување";
   sh.classList.add("show");document.body.classList.add("sheet-open");
   if(mode==="report"){openDutyReport();}
-  else if(mode==="hours"){if(typeof renderMonthHours==="function")renderMonthHours();}
+  else if(mode==="hours"){if(typeof renderMonthHours==="function")renderMonthHours();const ld=document.getElementById("adminLedgerDate");if(ld&&!ld.value)ld.value=todayISO();adminLedgerLoad();}
   else if(mode==="notice"){setTimeout(()=>{const t=document.getElementById("newNoticeText");if(t)t.focus();},250);}
   else{buildEditor();document.getElementById("editor").style.display="block";}
   const bd=sh.querySelector(".sheet-body");if(bd)bd.scrollTop=0;
 }
-function closeAdminSheet(){
+function closeAdminSheet(){if(adminLedgerUnsub){try{adminLedgerUnsub();}catch(e){}adminLedgerUnsub=null;}
   const sh=document.getElementById("adminSheet");if(sh)sh.classList.remove("show");
   document.body.classList.remove("sheet-open");
   stopBalance();

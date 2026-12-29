@@ -74,19 +74,12 @@ self.addEventListener("notificationclick", (event) => {
   })());
 });
 
-const CACHE_NAME = "tppe-strumica-v110";
+const CACHE_NAME = "tppe-strumica-v111";
 const ASSETS = [
   APP_URL,
   APP_URL + "index.html",
-  APP_URL + "manifest.json",
   APP_URL + "sw.js",
-  APP_URL + "splash/splash-art.png",
-  APP_URL + "splash/splash-emblem.png",
-  APP_URL + "splash/building-real.webp",
-  APP_URL + "icons/icon-192.png",
-  APP_URL + "icons/badge-96.png",
-  APP_URL + "icons/icon-512.png",
-  APP_URL + "icons/apple-touch-icon.png"
+  APP_URL + "icons/badge-96.png"
 ];
 
 self.addEventListener("install", (event) => {
