@@ -379,6 +379,11 @@ header .emblem-face.back .year-193{
 @media (max-width:380px){
   header .emblem-flip{width:70px;height:70px}
 }
+.ledger-shifts{display:grid;grid-template-columns:repeat(4,1fr);gap:6px}
+.ledger-shifts button{padding:11px 2px;border-radius:9px;border:2px solid var(--sc);background:transparent;color:var(--st);font-weight:800;white-space:nowrap}
+.ledger-shifts button.on{background:var(--sc);color:#16120a}
+.ledger-shifts button[data-shift="3"].on{color:#fff}
+#adminLedgerPerson{font-weight:700}
 </style>
 <style>
 .daily-report-form{display:grid;gap:7px;margin:12px 0;padding:12px;border:1px solid var(--border,#334155);border-radius:12px;background:rgba(148,163,184,.06)}
@@ -1760,10 +1765,8 @@ body.is-admin #presLetter{cursor:pointer}
     <h3 style="margin:0 0 6px">Евиденција на вишок часови по смена</h3>
     <p class="note">Административна евиденција одделна од личниот „Мој Биланс“. Се води за секој пожарникар во избраната смена.</p>
     <label style="display:block;margin:10px 0 5px;font-weight:700">Избери смена</label>
-    <select id="adminLedgerShift" onchange="adminLedgerLoad()" style="width:100%;padding:11px;border-radius:9px;background:var(--input);color:var(--text);border:1px solid var(--line)">
-      <option value="1">Смена 1</option><option value="2">Смена 2</option><option value="3">Смена 3</option><option value="4">Смена 4</option>
-    </select>
-    <div id="adminLedgerSummary" class="bal-summary" style="margin-top:10px"></div>
+    <input type="hidden" id="adminLedgerShift" value="1">
+    <div class="ledger-shifts"><button type="button" data-shift="1" class="on" style="--sc:var(--t1);--st:var(--t1t)" onclick="adminLedgerPick(1)">Смена 1</button><button type="button" data-shift="2" style="--sc:var(--t2);--st:var(--t2t)" onclick="adminLedgerPick(2)">Смена 2</button><button type="button" data-shift="3" style="--sc:var(--t3);--st:var(--t3t)" onclick="adminLedgerPick(3)">Смена 3</button><button type="button" data-shift="4" style="--sc:var(--t4);--st:var(--t4t)" onclick="adminLedgerPick(4)">Смена 4</button></div>
     <div id="adminLedgerRoster" style="overflow-x:auto"></div>
     <div style="margin-top:14px;padding:12px;border:1px solid var(--line);border-radius:12px">
       <h3 style="margin:0 0 8px">Нов запис / корекција</h3>
@@ -3339,11 +3342,23 @@ function adminLedgerType(kind){
   if(a)a.classList.toggle("on",kind==="add");
   if(s)s.classList.toggle("on",kind==="subtract");
 }
+function adminLedgerPick(n){
+  document.getElementById("adminLedgerShift").value=String(n);
+  adminLedgerEntries=[];
+  const t=document.getElementById("adminLedgerRoster");if(t)t.innerHTML="";
+  adminLedgerLoad();
+}
+function adminLedgerColor(shift){
+  document.querySelectorAll(".ledger-shifts button").forEach(b=>b.classList.toggle("on",b.dataset.shift===shift));
+  const p=document.getElementById("adminLedgerPerson");
+  if(p)p.style.color="var(--t"+shift+"t)";
+}
 function adminLedgerLoad(){
   if(!window.IS_ADMIN){return;}
   if(adminLedgerUnsub){try{adminLedgerUnsub();}catch(e){}adminLedgerUnsub=null;}
   const sel=document.getElementById("adminLedgerShift");
   const shift=String(sel&&sel.value||"1");
+  adminLedgerColor(shift);
   const roster=(teams&&teams[shift])||DEFAULT_TEAMS[shift]||[];
   const person=document.getElementById("adminLedgerPerson");
   if(person){
@@ -3375,16 +3390,13 @@ function renderAdminLedger(){
     if(e.kind==="subtract"){totals[n].subtract+=hours;totals[n].balance-=hours;}
     else{totals[n].add+=hours;totals[n].balance+=hours;}
   });
-  const total=Object.values(totals).reduce((a,x)=>a+x.balance,0);
-  const summary=document.getElementById("adminLedgerSummary");
-  if(summary)summary.innerHTML='<div class="bal-big"><small>Вкупен преостанат вишок – Смена '+shift+'</small><b>'+fmtH(total)+'</b></div>';
   const table=document.getElementById("adminLedgerRoster");
   if(table)table.innerHTML='<table style="width:100%;border-collapse:collapse;font-size:.84rem;text-align:center"><thead><tr><th style="padding:7px 4px;text-align:left">Пожарникар</th><th>Добиени</th><th>Одземени</th><th>Салдо</th></tr></thead><tbody>'+
-    roster.map(n=>'<tr style="border-top:1px solid var(--line)"><td style="padding:8px 4px;text-align:left">'+escapeHTML(n)+'</td><td>'+fmtH(totals[n].add)+'</td><td>'+fmtH(totals[n].subtract)+'</td><td style="font-weight:800;color:'+(totals[n].balance<0?'#f87171':'#34d399')+'">'+fmtH(totals[n].balance)+'</td></tr>').join("")+'</tbody></table>';
+    roster.map(n=>'<tr style="border-top:1px solid var(--line)"><td style="padding:8px 4px;text-align:left;font-weight:700;color:var(--t'+shift+'t)">'+escapeHTML(n)+'</td><td>'+fmtH(totals[n].add)+'</td><td>'+fmtH(totals[n].subtract)+'</td><td style="font-weight:800;color:'+(totals[n].balance<0?'#f87171':'#34d399')+'">'+fmtH(totals[n].balance)+'</td></tr>').join("")+'</tbody></table>';
   const hist=document.getElementById("adminLedgerHistory");
   if(hist){
     const rows=adminLedgerEntries.slice().sort((a,b)=>String(b.date||"").localeCompare(String(a.date||""))||(b.ts||0)-(a.ts||0));
-    hist.innerHTML=rows.length?'<h3>Историја на смена '+shift+'</h3>'+rows.map(e=>'<div class="bal-row"><div><b>'+escapeHTML(e.person||"")+' · '+escapeHTML(dateLabel(e.date||""))+'</b><small>'+escapeHTML(e.note||"")+' · '+escapeHTML(e.adminEmail||"Администратор")+'</small></div><span class="bal-h '+(e.kind==="subtract"?"neg":"pos")+'">'+(e.kind==="subtract"?"−":"+")+fmtH(Number(e.hours)||0)+'</span></div>').join(""):'<p class="note">Сè уште нема записи за оваа смена.</p>';
+    hist.innerHTML=rows.length?'<h3 style="color:var(--t'+shift+'t)">Историја на смена '+shift+'</h3>'+rows.map(e=>'<div class="bal-row"><div><b style="color:var(--t'+shift+'t)">'+escapeHTML(e.person||"")+' · '+escapeHTML(dateLabel(e.date||""))+'</b><small>'+escapeHTML(e.note||"")+' · '+escapeHTML(e.adminEmail||"Администратор")+'</small></div><span class="bal-h '+(e.kind==="subtract"?"neg":"pos")+'">'+(e.kind==="subtract"?"−":"+")+fmtH(Number(e.hours)||0)+'</span></div>').join(""):'<p class="note">Сè уште нема записи за оваа смена.</p>';
   }
 }
 async function adminLedgerSave(){
@@ -3397,7 +3409,7 @@ async function adminLedgerSave(){
   const note=(document.getElementById("adminLedgerNote")||{}).value||"";
   const roster=(teams&&teams[shift])||DEFAULT_TEAMS[shift]||[];
   if(!roster.includes(person)){alert("Избери пожарникар од избраната смена.");return;}
-  if(!/^\\d{4}-\\d{2}-\\d{2}$/.test(date)){alert("Внеси датум.");return;}
+  if(!/^\d{4}-\d{2}-\d{2}$/.test(date)){alert("Внеси датум.");return;}
   if(!(hours>0)||hours>300){alert("Внеси валиден број на часови.");return;}
   if(adminLedgerKind==="subtract"){
     const current=adminLedgerEntries.filter(e=>e.person===person).reduce((sum,e)=>sum+(e.kind==="subtract"?-Number(e.hours):Number(e.hours)),0);
