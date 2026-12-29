@@ -1548,8 +1548,8 @@ body.is-admin #presLetter{cursor:pointer}
   <p class="note info-text" id="fleetHint" hidden>Двоен допир на возило = на терен (повтори за враќање). Задржи возило = неисправно / повторно исправно.</p>
 </div>
 <div class="panel" id="noticePanel" style="display:none"><h2>Огласна табла</h2><div id="noticeBoard"></div></div>
-<style id="v109-ticker">
-#noticeBoard{height:180px;overflow:hidden;-webkit-mask-image:linear-gradient(transparent,#000 10px,#000 calc(100% - 10px),transparent);mask-image:linear-gradient(transparent,#000 10px,#000 calc(100% - 10px),transparent)}
+<style id="v110-ticker">
+#noticeBoard{height:180px;overflow:hidden;touch-action:none;user-select:none;-webkit-user-select:none;cursor:grab;-webkit-mask-image:linear-gradient(transparent,#000 10px,#000 calc(100% - 10px),transparent);mask-image:linear-gradient(transparent,#000 10px,#000 calc(100% - 10px),transparent)}
 #noticeBoard .tk-track{will-change:transform}
 #noticeBoard .tk-set{display:flow-root}
 </style>
@@ -1567,9 +1567,21 @@ body.is-admin #presLetter{cursor:pointer}
     track=board.firstChild;[a,gap]=track.children;
     pos=0;wait=performance.now()+HOLD;
   };
+  /* рачно листање: повлекување со прст/глувче или тркалце */
+  let y0=0,moved=0;
+  function move(d){
+    const h=a?a.offsetHeight:0,H=board.clientHeight;if(!h||!H)return;
+    const period=h+Math.max(16,H-h);
+    pos=((pos+d)%period+period)%period;
+    track.style.transform="translate3d(0,"+(-pos)+"px,0)";
+  }
   function release(){if(touching){touching=false;wait=performance.now()+HOLD}}
-  board.addEventListener("pointerdown",()=>{touching=true});
-  ["pointerup","pointercancel","touchend","touchcancel"].forEach(e=>addEventListener(e,release,{passive:true}));
+  board.addEventListener("pointerdown",e=>{touching=true;y0=e.clientY;moved=0});
+  addEventListener("pointermove",e=>{if(!touching)return;const d=y0-e.clientY;y0=e.clientY;moved+=Math.abs(d);move(d)});
+  ["pointerup","pointercancel"].forEach(t=>addEventListener(t,release));
+  board.addEventListener("wheel",e=>{e.preventDefault();wait=performance.now()+HOLD;move(e.deltaMode?e.deltaY*24:e.deltaY)},{passive:false});
+  /* по повлекување не активирај копче */
+  board.addEventListener("click",e=>{if(moved>8){e.preventDefault();e.stopPropagation()}moved=0},true);
   function step(t){
     requestAnimationFrame(step);
     const dt=Math.max(0,Math.min(t-last,100));last=t;

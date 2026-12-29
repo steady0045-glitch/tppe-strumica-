@@ -74,7 +74,7 @@ self.addEventListener("notificationclick", (event) => {
   })());
 });
 
-const CACHE_NAME = "tppe-strumica-v109";
+const CACHE_NAME = "tppe-strumica-v110";
 const ASSETS = [
   APP_URL,
   APP_URL + "index.html",
